@@ -137,6 +137,7 @@ function histDiff(o,n){const ch=[];if(!o)return ch;
   if(num(o.amount)!==num(n.amount)||o.cur!==n.cur)ch.push(`Amount ${money(num(o.amount),o.cur)} → ${money(num(n.amount),n.cur)}`);
   else if(o.cur!==home()&&num(o.rate)!==num(n.rate))ch.push(`Exchange rate ${num(o.rate)} → ${num(n.rate)}`);
   if(payTxt(o)!==payTxt(n))ch.push(`Paid by ${payTxt(o)} → ${payTxt(n)}`);
+  if((o.cat||'')!==(n.cat||'')&&o.cat&&n.cat)ch.push(`Category ${ECAT[o.cat]?.[0]||o.cat} → ${ECAT[n.cat]?.[0]||n.cat}`);
   if(!!o.settled!==!!n.settled)ch.push(n.settled?'Marked as already settled':'No longer marked as settled');
   if((o.date||'')!==(n.date||''))ch.push(`Date ${fmtDate(o.date)} → ${fmtDate(n.date)}`);
   const om=o.split?.mode||'equal',nm=n.split?.mode||'equal';
@@ -186,14 +187,12 @@ function setAccent(hex){const r=document.documentElement.style;if(!hex){['--ochr
   const btn=fitColour(hex,'#ffffff',-1),dk=fitColour(hex,'#1c1c1e',1);r.setProperty('--ochre',btn);r.setProperty('--teal',`light-dark(${btn},${dk})`);r.setProperty('--acc-soft',`color-mix(in srgb,${btn} 12%,transparent)`)}
 // ---- Expense type icons ----
 const ECAT={
-  food:['Food','#e0673a','<path d="M7 3v7a2 2 0 0 0 2 2v9M5 3v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V3M17 21V3c-2 1-3 4-3 8h3"/>'],
-  drinks:['Drinks','#2f6fde','<path d="M5 8h11v5a5.5 5.5 0 0 1-11 0z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v2M12 3v2"/>'],
+  food:['Food and drinks','#e0673a','<path d="M7 3v7a2 2 0 0 0 2 2v9M5 3v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V3M17 21V3c-2 1-3 4-3 8h3"/>'],
   groceries:['Groceries','#2e9d6a','<path d="M3 4h2l2.5 11h10l2-8H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>'],
   transport:['Transport','#14919f','<path d="M5 16h14v-4l-2-5H7l-2 5zM5 12h14"/><circle cx="8" cy="16.5" r="1.8"/><circle cx="16" cy="16.5" r="1.8"/>'],
-  stay:['Accommodation','#8a5cd1','<path d="M3 18V7M3 13h18v5M21 13a3 3 0 0 0-3-3h-7v3"/><circle cx="7" cy="10.5" r="1.5"/>'],
-  fun:['Activities','#d4477a','<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 8v1.5M14 11.5v1M14 14.5V16"/>'],
-  shop:['Shopping','#c48a1c','<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>'],
+  fun:['Entertainment','#d4477a','<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 8v1.5M14 11.5v1M14 14.5V16"/>'],
   other:['Other','#5d6984','<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>']};
+const CAT_OLD={drinks:'food',stay:'other',shop:'other'};
 const ECAT_RE=[
   ['stay',/airbnb|hotel|motel|hostel|booking\.com|stayz|lodge|chalet|resort|accommodation|apartment|ryokan|\brent\b|cabin|nights?\b/],
   ['transport',/uber|didi|ola\b|taxi|cab\b|fuel|petrol|diesel|shell|caltex|ampol|\bbp\b|7-eleven fuel|train|metro|subway|bus\b|ferry|flight|airline|qantas|jetstar|virgin|rex\b|parking|toll|linkt|e-?toll|van\b|car hire|rental car|hertz|avis|budget|europcar|shinkansen|jr\b|suica|opal|myki|go card|transfer/],
@@ -202,7 +201,9 @@ const ECAT_RE=[
   ['fun',/ticket|lift|ski|snowboard|lesson|tour|museum|gallery|entry|admission|park\b|onsen|spa\b|massage|cinema|movie|concert|festival|show\b|zoo|aquarium|surf|dive|kayak|golf|bowling|karaoke/],
   ['shop',/uniqlo|kmart|target|big w|myer|david jones|jb hi|apple|amazon|daiso|muji|shop|store|souvenir|clothing|pharmacy|chemist/],
   ['food',/dinner|lunch|breakfast|brunch|restaurant|cafe|bistro|kitchen|grill|pizza|burger|sushi|ramen|noodle|thai|indian|kebab|bakery|eat|food|takeaway|mcdonald|kfc|hungry jack|subway sandwich|menulog|deliveroo|doordash|uber ?eats|bayleaf|ducks|tacos/]];
-function catOf(e){if(e.split?.mode==='items'&&Array.isArray(e.split.items)&&e.split.items.length){let f=0,d=0;for(const it of e.split.items){if((it.c||'food')==='drink')d+=num(it.p);else if((it.c||'food')==='food')f+=num(it.p)}if(f||d)return d>f?'drinks':'food'}
+function guessCat(desc,mode){const t=String(desc||'').toLowerCase();if(/uber ?eats|menulog|deliveroo|doordash/.test(t))return 'food';for(const [k,re] of ECAT_RE)if(re.test(t))return CAT_OLD[k]||k;return 'other'}
+function catOf(e){if(ECAT[e.cat])return e.cat;return CAT_OLD[catOf0(e)]||catOf0(e)}
+function catOf0(e){if(e.split?.mode==='items'&&Array.isArray(e.split.items)&&e.split.items.length){let f=0,d=0;for(const it of e.split.items){if((it.c||'food')==='drink')d+=num(it.p);else if((it.c||'food')==='food')f+=num(it.p)}if(f||d)return d>f?'drinks':'food'}
   const t=String(e.desc||'').toLowerCase()+' '+String(e.note||'').toLowerCase();if(/uber ?eats|menulog|deliveroo|doordash/.test(t))return 'food';for(const [k,re] of ECAT_RE)if(re.test(t))return k;return e.split?.mode==='nights'?'stay':'other'}
 function catIcon(e){const k=catOf(e),[lab,col,path]=ECAT[k];return `<span class="eic" style="--ec:${col}" title="${lab}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>${av(e.paidBy,'xs')}</span>`}
 // ---- Shrink long item names so the whole name fits ----
@@ -331,6 +332,11 @@ document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act="p
 const skCard=()=>'<div class="skc"><div class="sk skcov"></div><div class="skb"><div class="sk skl" style="width:55%"></div><div class="sk skl" style="width:35%"></div><div class="sk skl" style="width:70%"></div></div></div>';
 const skCards=()=>`<div class="tgrid sktg" aria-label="Loading" role="status">${skCard()}${skCard()}${skCard()}</div>`;
 const skelTrip=()=>`<section class="band" role="status" aria-label="Loading trip"><div class="skstats"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div><div class="sk sktabs"></div><div class="sklist">${[1,2,3,4,5].map(()=>'<div class="skrow"><div class="sk skic"></div><div class="skb"><div class="sk skl" style="width:60%"></div><div class="sk skl" style="width:40%"></div></div><div class="sk skl" style="width:56px"></div></div>').join('')}</div></section>`;
+// ---- Expense category picker ----
+const catSvg=(k,sz)=>`<svg viewBox="0 0 24 24" width="${sz||16}" height="${sz||16}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ECAT[k][2]}</svg>`;
+function catPick(){if(!F.cat)F.cat=guessCat(F.desc);return `<div class="catpick"><span class="catlab">Category${F.catAuto!==false?' <small>picked from the description</small>':''}</span><div class="catrow" role="radiogroup" aria-label="Category">${Object.entries(ECAT).map(([k,v])=>`<button type="button" class="catb" style="--ec:${v[1]}" data-act="fcat" data-k="${k}" role="radio" aria-checked="${F.cat===k}">${catSvg(k)}<span>${v[0]}</span></button>`).join('')}</div></div>`}
+function catAutoSet(){if(!F||F.catAuto===false)return;const k=guessCat(F.desc);if(k===F.cat)return;F.cat=k;document.querySelectorAll('.catb').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.k===k)))}
+document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act="fcat"]');if(!b||!F)return;F.cat=b.dataset.k;F.catAuto=false;document.querySelectorAll('.catb').forEach(x=>x.setAttribute('aria-checked',String(x===b)));const l=document.querySelector('.catlab small');if(l)l.remove()});
 // ---- Trip colour and cover photo ----
 const TCOL=[['#2f6fde','Blue'],['#e0673a','Orange'],['#2e9d6a','Green'],['#8a5cd1','Purple'],['#d4477a','Pink'],['#14919f','Teal'],['#c48a1c','Gold'],['#47546e','Slate']];
 const tColor=(t,id)=>{if(/^#[0-9a-f]{6}$/i.test(t?.color||''))return t.color;let h=0;for(const c of String(id||''))h=(h*31+c.charCodeAt(0))>>>0;return TCOL[h%TCOL.length][0]};
@@ -454,7 +460,7 @@ function tripView(){const t=S.trip,rates=t.rates||{};
 
 function curOptions(){const r=Object.keys(S.trip?.rates||{});return [home(),...r.filter(c=>c!==home()),...CURS.filter(c=>c!==home()&&!r.includes(c))]}
 function openForm(e){delArm=false;const me=S.me[S.tid];
-  if(e)F={id:e.id,desc:e.desc||'',note:e.note||'',settled:!!e.settled,amount:String(e.amount??''),cur:e.cur||home(),rate:e.cur!==home()?String(e.rate??''):'',paidBy:e.paidBy,multi:!!(e.payers&&Object.keys(e.payers).length>1),payers:e.payers?Object.fromEntries(Object.entries(e.payers).map(([k,v])=>[k,String(v)])):null,date:e.date||today(),mode:e.split?.mode||'equal',parts:{...(e.split?.parts||{})},items:(e.split?.items||[]).map(it=>({n:it.n||'',p:String(it.p??''),who:[...(it.who||[])],c:it.c||'food',...(Number.isInteger(it.of)?{of:it.of}:{})})),receipt:e.receipt||null,file:null,drop:false,createdBy:e.createdBy,createdAt:e.createdAt,nb:{...(e.split?.book||{})},pd:JSON.parse(JSON.stringify(e.split?.dates||{}))};
+  if(e)F={id:e.id,desc:e.desc||'',note:e.note||'',settled:!!e.settled,cat:catOf(e),catAuto:!ECAT[e.cat],amount:String(e.amount??''),cur:e.cur||home(),rate:e.cur!==home()?String(e.rate??''):'',paidBy:e.paidBy,multi:!!(e.payers&&Object.keys(e.payers).length>1),payers:e.payers?Object.fromEntries(Object.entries(e.payers).map(([k,v])=>[k,String(v)])):null,date:e.date||today(),mode:e.split?.mode||'equal',parts:{...(e.split?.parts||{})},items:(e.split?.items||[]).map(it=>({n:it.n||'',p:String(it.p??''),who:[...(it.who||[])],c:it.c||'food',...(Number.isInteger(it.of)?{of:it.of}:{})})),receipt:e.receipt||null,file:null,drop:false,createdBy:e.createdBy,createdAt:e.createdAt,nb:{...(e.split?.book||{})},pd:JSON.parse(JSON.stringify(e.split?.dates||{}))};
   else{const last=[...S.exp].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0],cur=last?.cur||home();
     F={desc:'',note:'',amount:'',rateAuto:true,cur,rate:cur!==home()?String(S.trip.rates?.[cur]??''):'',paidBy:me,date:today(),mode:'equal',parts:Object.fromEntries(members().map(m=>[m.id,1])),items:[],receipt:null,file:null,drop:false,nb:{},pd:{}}}
   if(F.mode==='items'&&F.items.length){const x=Math.round((num(F.amount)-F.items.reduce((t,it)=>t+num(it.p),0))*100)/100;F.extra=x?String(x):'';F.xs=Array.isArray(e?.split?.extras)&&e.split.extras.length?e.split.extras.map(z=>({n:z.n||'',a:String(z.a??'')})):x?[{n:'Extras',a:String(x)}]:[]}else{F.extra='';F.xs=[]}
@@ -547,6 +553,7 @@ function renderForm(){const foreign=F.cur!==home(),modes=[['equal','Equal'],['it
     ${foreign?`<label>Exchange rate <small>1 ${esc(F.cur)} = how many ${esc(home())}?</small><input id="f-rate" inputmode="decimal" value="${esc(F.rate)}" placeholder="e.g. 0.21"></label>`:''}
     ${foreign?'<p class="hint fxh" id="f-fx"></p>':''}<p class="hint" id="f-conv"></p>
     <label>What for?<input id="f-desc" maxlength="80" value="${esc(F.desc)}" placeholder="Dinner, fuel, Airbnb, groceries…"></label>
+    ${catPick()}
     <div class="two"><label>Paid by<select id="f-paid">${members().map(m=>`<option value="${esc(m.id)}"${!F.multi&&m.id===F.paidBy?' selected':''}>${esc(m.name)}</option>`).join('')}<option value="__multi"${F.multi?' selected':''}>Several people…</option></select></label>
       <label>Date<input id="f-date" type="date" value="${esc(F.date)}"></label></div>
     ${payersBlock()}
@@ -604,7 +611,7 @@ async function saveExpense(){if(!F)return;const amount=F.mode==='items'?itemMath
   const me=S.me[S.tid];
   if(photo)put(`trips/${S.tid}/receipts/${id}`,{data:photo});
   else if(F.drop&&F.receipt)del(`trips/${S.tid}/receipts/${id}`);
-  put(`trips/${S.tid}/expenses/${id}`,withHist({desc:F.desc.trim()||'Expense',note:String(F.note||'').trim().slice(0,500),settled:!!F.settled,amount,cur:F.cur,rate,paidBy:F.paidBy,payers:PC.payers||null,date:F.date||today(),split:items?{mode:'items',parts,items,...(F.xs?.some(x=>num(x.a))?{extras:F.xs.filter(x=>num(x.a)).map(x=>({n:(x.n||'').trim()||'Extra',a:Math.round(num(x.a)*100)/100}))}:{})}:{mode:F.mode,parts,...(F.mode==='nights'?nightsMeta(parts):{})},receipt:receipt||null,createdBy:F.createdBy||me,createdAt:F.createdAt||Date.now(),updatedAt:Date.now(),updatedBy:me}));
+  put(`trips/${S.tid}/expenses/${id}`,withHist({desc:F.desc.trim()||'Expense',note:String(F.note||'').trim().slice(0,500),settled:!!F.settled,cat:ECAT[F.cat]?F.cat:guessCat(F.desc),amount,cur:F.cur,rate,paidBy:F.paidBy,payers:PC.payers||null,date:F.date||today(),split:items?{mode:'items',parts,items,...(F.xs?.some(x=>num(x.a))?{extras:F.xs.filter(x=>num(x.a)).map(x=>({n:(x.n||'').trim()||'Extra',a:Math.round(num(x.a)*100)/100}))}:{})}:{mode:F.mode,parts,...(F.mode==='nights'?nightsMeta(parts):{})},receipt:receipt||null,createdBy:F.createdBy||me,createdAt:F.createdAt||Date.now(),updatedAt:Date.now(),updatedBy:me}));
   if(foreign&&num(S.trip.rates?.[F.cur])!==rate)tripSave({rates:{...(S.trip.rates||{}),[F.cur]:rate}});
   logAct(`${F.id?'edited':'added'} ${F.desc.trim()||'Expense'} (${money(amount,F.cur)})`);const wasEdit=!!F.id;closeSheet();toast(wasEdit?'Expense updated':'Expense added')}
 function tripSave(patch){return put('trips/'+S.tid,{...S.tripRaw,...patch})}
@@ -736,7 +743,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='rmrate'){const c=b.dataset.c,r={...S.trip.rates};delete r[c];tripSave({rates:r})}
 });
 document.addEventListener('input',ev=>{if(!F)return;const t=ev.target;
-  if(t.id==='f-amount')F.amount=t.value;else if(t.id==='f-rate'){F.rate=t.value;F.rateAuto=false}else if(t.id==='f-desc')F.desc=t.value;else if(t.id==='f-note')F.note=t.value;else if(t.id==='f-date'){F.date=t.value;fxFill()}
+  if(t.id==='f-amount')F.amount=t.value;else if(t.id==='f-rate'){F.rate=t.value;F.rateAuto=false}else if(t.id==='f-desc'){F.desc=t.value;catAutoSet()}else if(t.id==='f-note')F.note=t.value;else if(t.id==='f-date'){F.date=t.value;fxFill()}
   else if(t.classList.contains('payin')){F.payers=F.payers||{};F.payers[t.dataset.id]=t.value}
   else if(t.classList.contains('pin')){F.parts[t.dataset.id]=t.value;if(F.pd?.[t.dataset.id]){delete F.pd[t.dataset.id];const r=t.closest('.nper');r?.classList.remove('open');r?.querySelector('.pdr')?.remove();r?.querySelector('.nbad')?.remove();r?.querySelector('.nds')?.remove();const c=r?.querySelector('.ncal');if(c){c.classList.remove('on');c.setAttribute('aria-pressed','false')}}}
   else if(t.id==='f-nfrom'||t.id==='f-nto'){F.nb[t.id==='f-nfrom'?'f':'t']=t.value;const n=nDiff(F.nb.f,F.nb.t),h=$('#f-nbh');if(h)h.textContent=n>0?`${n} night${n===1?'':'s'}`:F.nb.f&&F.nb.t?nWarn(F.nb.f,F.nb.t):'';h.classList.toggle('nbadt',!(n>0));if(t.id==='f-nfrom'){const e=$('#f-nto');if(e)e.min=t.value}if(n>0){const l=$('#f-nall');if(l)l.value=n}}
@@ -846,7 +853,7 @@ async function imSheetRows(file){const buf=await file.arrayBuffer();let X;
   return rows.map(r=>r.map(c=>typeof c==='number'?String(c):c))}
 function imAdd(tx,cur,src){const dp=c=>curDp(c||IM.cur);if(!IM.rows.length&&cur&&curOptions().includes(cur)){IM.cur=cur;IM.rate=cur!==home()?String(S.trip.rates?.[cur]??''):''}
   const key=t=>`${t.date}|${String(t.desc).toLowerCase().replace(/\W/g,'')}|${Math.round(t.amount*100)}`,seen=new Set(IM.rows.map(key));let added=0,skipped=0;
-  for(const t of tx){if(IM.rows.length>=IM_MAX)break;const r={id:rid(6),date:t.date||'',desc:imClean(t.desc),amount:(Math.round(num(t.amount)*10**dp())/10**dp()).toFixed(dp()),dir:t.dir==='in'?'in':'out',src};
+  for(const t of tx){if(IM.rows.length>=IM_MAX)break;const r={id:rid(6),date:t.date||'',desc:imClean(t.desc),cat:guessCat(t.desc),catAuto:true,amount:(Math.round(num(t.amount)*10**dp())/10**dp()).toFixed(dp()),dir:t.dir==='in'?'in':'out',src};
     if(!(num(r.amount)>0))continue;if(seen.has(key(r))){skipped++;continue}seen.add(key(r));
     r.dup=S.exp.some(e=>e.date===r.date&&e.cur===IM.cur&&Math.abs(num(e.amount)-num(r.amount))<0.005);r.on=r.dir==='out'&&!r.dup;IM.rows.push(r);added++}
   IM.rows.sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));return {added,skipped}}
@@ -879,7 +886,7 @@ function imRender(){if(!IM)return;const p=$('#panel');if(!p)return;const ms=memb
     <div class="imtop"><span>${IM.rows.length} found${ins?` · ${ins} money in`:''}${dups?` · ${dups} already added?`:''}</span><span><button type="button" class="btn small" data-act="imx-all">All</button><button type="button" class="btn small" data-act="imx-none">None</button></span></div>
     <p class="hint" style="margin:-4px 0 0">Untick anything that isn't shared. Money in and likely duplicates start unticked.</p>
     <ul class="imlist">${IM.rows.map((r,i)=>`<li class="imrow${r.on?' on':''}"><label class="imck"><input type="checkbox" data-i="${i}" class="imon"${r.on?' checked':''} aria-label="Add ${esc(r.desc)}"></label>
-      <span class="imm"><input class="imdesc" data-i="${i}" value="${esc(r.desc)}" maxlength="80" aria-label="Description"><span class="imsub"><input type="date" class="imdate" data-i="${i}" value="${esc(r.date)}" aria-label="Date">${r.dir==='in'?'<em class="tag in">money in</em>':''}${r.dup?'<em class="tag dup">already added?</em>':''}</span></span>
+      <span class="imm"><input class="imdesc" data-i="${i}" value="${esc(r.desc)}" maxlength="80" aria-label="Description"><span class="imsub"><input type="date" class="imdate" data-i="${i}" value="${esc(r.date)}" aria-label="Date"><select class="imcat" data-i="${i}" aria-label="Category">${Object.entries(ECAT).map(([k,v])=>`<option value="${k}"${(r.cat||guessCat(r.desc))===k?' selected':''}>${v[0]}</option>`).join('')}</select>${r.dir==='in'?'<em class="tag in">money in</em>':''}${r.dup?'<em class="tag dup">already added?</em>':''}</span></span>
       <span class="ima"><span class="psym" aria-hidden="true">${esc(curSym(IM.cur))}</span><input class="imamt" data-i="${i}" inputmode="decimal" value="${esc(r.amount)}" aria-label="Amount"></span></li>`).join('')}</ul>
     <label class="btn small file imaddmore">+ Add another screenshot or file<input type="file" class="imfile" accept="image/*,.csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods" multiple></label>${status}
     <fieldset class="imset"><legend>For all ticked expenses</legend>
@@ -897,7 +904,7 @@ async function imSave(){const sel=imSel(),err=m=>{const e=$('#im-err');if(e)e.te
   const fx=IM.cur!==home(),rate=fx?num(IM.rate):1;if(!(rate>0))return err(`Enter the exchange rate for ${IM.cur}.`);
   const b=$('#im-save');if(b){b.disabled=true;b.textContent='Adding…'}const me=S.me[S.tid],now=Date.now();let tot=0;
   try{for(const [k,r] of sel.entries()){const amount=num(r.amount);tot+=amount;
-    await imPut(`trips/${S.tid}/expenses/${rid(12)}`,{desc:r.desc.trim()||'Expense',amount,cur:IM.cur,rate,paidBy:IM.paidBy,date:r.date||today(),split:{mode:'equal',parts},receipt:null,createdBy:me,createdAt:now+k,updatedAt:now+k,updatedBy:me})}}
+    await imPut(`trips/${S.tid}/expenses/${rid(12)}`,{desc:r.desc.trim()||'Expense',cat:ECAT[r.cat]?r.cat:guessCat(r.desc),amount,cur:IM.cur,rate,paidBy:IM.paidBy,date:r.date||today(),split:{mode:'equal',parts},receipt:null,createdBy:me,createdAt:now+k,updatedAt:now+k,updatedBy:me})}}
   catch(e){if(b){b.disabled=false;b.textContent=imBtn()}return err(e?.message||"Couldn't save. Check your signal and try again.")}
   if(fx&&num(S.trip.rates?.[IM.cur])!==rate)tripSave({rates:{...(S.trip.rates||{}),[IM.cur]:rate}});
   logAct(`imported ${sel.length} expense${sel.length>1?'s':''} (${money(tot,IM.cur)})`);IM=null;closeSheet();toast(`${sel.length} expense${sel.length>1?'s':''} added`)}
@@ -911,9 +918,10 @@ document.addEventListener('change',ev=>{if(!IM)return;const t=ev.target;
   else if(t.classList.contains('imon')){const r=IM.rows[+t.dataset.i];if(r){r.on=t.checked;t.closest('.imrow')?.classList.toggle('on',r.on);imFoot()}}
   else if(t.id==='im-cur'){IM.cur=t.value;IM.rate=IM.cur!==home()?String(S.trip.rates?.[IM.cur]??''):'';imRender()}
   else if(t.id==='im-paid')IM.paidBy=t.value;
-  else if(t.classList.contains('imdate')){const r=IM.rows[+t.dataset.i];if(r)r.date=t.value}});
+  else if(t.classList.contains('imdate')){const r=IM.rows[+t.dataset.i];if(r)r.date=t.value}
+  else if(t.classList.contains('imcat')){const r=IM.rows[+t.dataset.i];if(r){r.cat=t.value;r.catAuto=false}}});
 document.addEventListener('input',ev=>{if(!IM)return;const t=ev.target,r=IM.rows[+t.dataset?.i];
-  if(t.classList.contains('imdesc')&&r)r.desc=t.value;else if(t.classList.contains('imamt')&&r){r.amount=t.value;imFoot()}else if(t.id==='im-rate')IM.rate=t.value});
+  if(t.classList.contains('imdesc')&&r){r.desc=t.value;if(r.catAuto!==false){r.cat=guessCat(r.desc);const sel=t.closest('.imrow')?.querySelector('.imcat');if(sel)sel.value=r.cat}}else if(t.classList.contains('imamt')&&r){r.amount=t.value;imFoot()}else if(t.id==='im-rate')IM.rate=t.value});
 
 const imPut=async(path,body)=>{put(path,body)};
 const txModels={};
