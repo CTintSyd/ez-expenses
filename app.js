@@ -173,7 +173,7 @@ function exportCSV(){const ms=members(),h=home(),c2=c=>(c/100).toFixed(2),rows=[
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
   try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Spreadsheet downloaded')}
   catch(e){toast("Couldn't download on this device")}}
-const exportView=()=>`<div class="sec"><h2>Export</h2><p class="hint" style="margin:-6px 0 10px">Download every expense as a CSV file that opens in Excel, Numbers or Google Sheets. It includes each person's share and the totals.</p><button type="button" class="btn" data-act="csv">Download spreadsheet (CSV)</button></div>`;
+const exportView=()=>`<div class="sec"><h2>Export</h2><p class="hint" style="margin:-6px 0 10px">Download every expense with its date, type, who paid, the total, whether it's already settled, and each person's share.</p><div class="exbtns"><button type="button" class="btn primary" data-act="xlsx">Download Excel file</button><button type="button" class="btn" data-act="csv">CSV file</button></div></div>`;
 document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act="csv"]');if(b&&S.trip)exportCSV()});
 // ---- Trip accent colour across the trip's screens ----
 const SCN_COL={road:'#2f4a8f',city:'#6a3d8f',beach:'#1f7fb8',snow:'#3f6fae',lake:'#2f7fa8',desert:'#b8612a',country:'#3f8f3a',tropic:'#c4503f'};
@@ -267,7 +267,7 @@ function faqData(){const web=typeof S.fs!=='undefined'&&!!S.fs;
   ['Mistakes and changes',[
     ['Someone made a mistake. Can I fix it?','Anyone can edit any expense. Open it to change anything, and check <b>History</b> at the bottom to see who changed what and when.','<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'],
     ['I deleted something by accident.','Tap <b>Undo</b> straight away. Every delete is also listed in <b>Settings → Activity</b>.','<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'],
-    ['Can I get a copy of everything?','Yes. <b>Settings → Export</b> downloads a spreadsheet of every expense, everyone’s share and the totals.','<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>']]]]}
+    ['Can I get a copy of everything?','Yes. <b>Settings → Export</b> downloads an Excel file (or a CSV) of every expense, its type, who paid, whether it’s already settled, everyone’s share and the totals.','<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>']]]]}
 function openFAQ(){closeFAQ();const ov=document.createElement('div');ov.className='faqov';ov.id='faqov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Help and FAQ');
   ov.innerHTML=`<div class="faqp"><div class="ph"><h2>Help and FAQ</h2><button type="button" class="x" data-act="faqx" aria-label="Close">×</button></div>${faqData().map(([g,qs])=>`<h3 class="fqg">${g}</h3>${qs.map(([q,a,ic])=>`<details class="fq"><summary><span class="fqi"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic||''}</svg></span><span>${q}</span></summary><p>${a}</p></details>`).join('')}`).join('')}<p class="hint fqend">Still stuck? Ask whoever set up the trip.</p></div>`;
   document.body.append(ov);document.body.classList.add('faqopen');ov.querySelector('.x')?.focus()}
@@ -339,6 +339,30 @@ function catPick(){if(F.catAuto!==false){const g=guessCat(F.desc,F.mode);if(g!==
 function catAutoSet(){if(!F||F.catAuto===false)return;const k=guessCat(F.desc,F.mode);if(k===F.cat)return;F.cat=k;document.querySelectorAll('.catb').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.k===k)))}
 document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act="fcat"]');if(!b||!F)return;F.cat=b.dataset.k;F.catAuto=false;document.querySelectorAll('.catb').forEach(x=>x.setAttribute('aria-checked',String(x===b)));const l=document.querySelector('.catlab small');if(l)l.remove()});
 document.addEventListener('change',ev=>{if(ev.target.id==='f-credit'&&typeof F!=='undefined'&&F){F.credit=ev.target.checked;const st=document.getElementById('panel')?.scrollTop;renderForm();const p=document.getElementById('panel');if(p&&st!=null)p.scrollTop=st}});
+// ---- Export as an Excel workbook ----
+async function exportXLSX(){if(!S.trip)return;const btn=document.querySelector('[data-act="xlsx"]');if(btn){btn.disabled=true;btn.textContent='Preparing…'}
+  try{let X;for(const u of['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm','https://esm.sh/xlsx@0.18.5']){try{X=await import(u);break}catch(e){}}
+    if(!X)throw new Error("couldn't load the Excel maker. Check your signal");
+    const ms=members(),h=home(),dp=curDp(h),sym=curSym(h).replace(/"/g,''),fmt=`"${sym}"#,##0${dp?'.'+'0'.repeat(dp):''};-"${sym}"#,##0${dp?'.'+'0'.repeat(dp):''}`,cv=c=>Math.round(c)/100;
+    const exps=[...S.exp].filter(e=>eCents(e)).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.createdAt||0)-(b.createdAt||0));
+    const head=['Date','Name of Item','Type of Expense','Paid/Received By',`Total Amount (${h})`,'Already Settled',...ms.map(m=>`${m.name}'s share`)];
+    const aoa=[head];
+    for(const e of exps){const c=eCents(e),sh=alloc(c,weights(e));const d=/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')?new Date(e.date+'T00:00:00'):(e.date||'');
+      aoa.push([d,(e.desc||'Expense')+(c<0?' (refund or credit)':''),ECAT[catOf(e)]?.[0]||'Other',payTxt(e),cv(c),e.settled?'Yes':'No',...ms.map(m=>sh[m.id]?cv(sh[m.id]):0)])}
+    const n=aoa.length,L=i=>X.utils.encode_col(i);
+    aoa.push(['','Total','','',{f:`SUM(${L(4)}2:${L(4)}${n})`},'',...ms.map((m,i)=>({f:`SUM(${L(6+i)}2:${L(6+i)}${n})`}))]);
+    const ws=X.utils.aoa_to_sheet(aoa,{cellDates:true});
+    for(let r=1;r<=n;r++){const dc=ws[X.utils.encode_cell({r,c:0})];if(dc&&dc.t==='d')dc.z='d mmm yyyy';for(let c=4;c<head.length;c++){if(c===5)continue;const cell=ws[X.utils.encode_cell({r,c})];if(cell)cell.z=fmt}}
+    ws['!cols']=[{wch:13},{wch:34},{wch:16},{wch:18},{wch:16},{wch:15},...ms.map(m=>({wch:Math.max(12,m.name.length+9)}))];
+    ws['!autofilter']={ref:`A1:${L(head.length-1)}${n}`};
+    const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Expenses');
+    const buf=X.write(wb,{type:'array',bookType:'xlsx',cellDates:true});
+    const name=(S.trip.name||'trip').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'-expenses.xlsx';
+    await xlsxSave(name,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
+  catch(e){toast("Couldn't make the Excel file: "+(e?.message||'try again'))}
+  finally{const b=document.querySelector('[data-act="xlsx"]');if(b){b.disabled=false;b.textContent='Download Excel file'}}}
+document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act="xlsx"]');if(b&&S.trip)exportXLSX()});
+async function xlsxSave(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Excel file downloaded')}
 // ---- Trip colour and cover photo ----
 const TCOL=[['#2f6fde','Blue'],['#e0673a','Orange'],['#2e9d6a','Green'],['#8a5cd1','Purple'],['#d4477a','Pink'],['#14919f','Teal'],['#c48a1c','Gold'],['#47546e','Slate']];
 const tColor=(t,id)=>{if(/^#[0-9a-f]{6}$/i.test(t?.color||''))return t.color;let h=0;for(const c of String(id||''))h=(h*31+c.charCodeAt(0))>>>0;return TCOL[h%TCOL.length][0]};
