@@ -340,20 +340,21 @@ function catAutoSet(){if(!F||F.catAuto===false)return;const k=guessCat(F.desc,F.
 document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act="fcat"]');if(!b||!F)return;F.cat=b.dataset.k;F.catAuto=false;document.querySelectorAll('.catb').forEach(x=>x.setAttribute('aria-checked',String(x===b)));const l=document.querySelector('.catlab small');if(l)l.remove()});
 document.addEventListener('change',ev=>{if(ev.target.id==='f-credit'&&typeof F!=='undefined'&&F){F.credit=ev.target.checked;const st=document.getElementById('panel')?.scrollTop;renderForm();const p=document.getElementById('panel');if(p&&st!=null)p.scrollTop=st}});
 // ---- Export as an Excel workbook ----
+function splitTxt(e){const m=e.split?.mode||'equal',n=Object.keys(weights(e)).length;return m==='equal'?(n===members().length?`Equal (everyone, ${n})`:`Equal (${n} people)`):({items:'Items',exact:'Amounts',nights:'Nights',percent:'Percentage',shares:'Shares'}[m]||m)}
 async function exportXLSX(){if(!S.trip)return;const btn=document.querySelector('[data-act="xlsx"]');if(btn){btn.disabled=true;btn.textContent='Preparing…'}
   try{let X;for(const u of['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm','https://esm.sh/xlsx@0.18.5']){try{X=await import(u);break}catch(e){}}
     if(!X)throw new Error("couldn't load the Excel maker. Check your signal");
     const ms=members(),h=home(),dp=curDp(h),sym=curSym(h).replace(/"/g,''),fmt=`"${sym}"#,##0${dp?'.'+'0'.repeat(dp):''};-"${sym}"#,##0${dp?'.'+'0'.repeat(dp):''}`,cv=c=>Math.round(c)/100;
     const exps=[...S.exp].filter(e=>eCents(e)).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.createdAt||0)-(b.createdAt||0));
-    const head=['Date','Name of Item','Type of Expense','Paid/Received By',`Total Amount (${h})`,'Already Settled',...ms.map(m=>`${m.name}'s share`)];
+    const head=['Date','Name of Item','Type of Expense','Paid/Received By',`Total Amount (${h})`,'Split Method','Already Settled',...ms.map(m=>`${m.name}'s share`)];
     const aoa=[head];
     for(const e of exps){const c=eCents(e),sh=alloc(c,weights(e));const d=/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')?new Date(e.date+'T00:00:00'):(e.date||'');
-      aoa.push([d,(e.desc||'Expense')+(c<0?' (refund or credit)':''),ECAT[catOf(e)]?.[0]||'Other',payTxt(e),cv(c),e.settled?'Yes':'No',...ms.map(m=>sh[m.id]?cv(sh[m.id]):0)])}
+      aoa.push([d,(e.desc||'Expense')+(c<0?' (refund or credit)':''),ECAT[catOf(e)]?.[0]||'Other',payTxt(e),cv(c),splitTxt(e),e.settled?'Yes':'No',...ms.map(m=>sh[m.id]?cv(sh[m.id]):0)])}
     const n=aoa.length,L=i=>X.utils.encode_col(i);
-    aoa.push(['','Total','','',{f:`SUM(${L(4)}2:${L(4)}${n})`},'',...ms.map((m,i)=>({f:`SUM(${L(6+i)}2:${L(6+i)}${n})`}))]);
+    aoa.push(['','Total','','',{f:`SUM(${L(4)}2:${L(4)}${n})`},'','',...ms.map((m,i)=>({f:`SUM(${L(7+i)}2:${L(7+i)}${n})`}))]);
     const ws=X.utils.aoa_to_sheet(aoa,{cellDates:true});
-    for(let r=1;r<=n;r++){const dc=ws[X.utils.encode_cell({r,c:0})];if(dc&&dc.t==='d')dc.z='d mmm yyyy';for(let c=4;c<head.length;c++){if(c===5)continue;const cell=ws[X.utils.encode_cell({r,c})];if(cell)cell.z=fmt}}
-    ws['!cols']=[{wch:13},{wch:34},{wch:16},{wch:18},{wch:16},{wch:15},...ms.map(m=>({wch:Math.max(12,m.name.length+9)}))];
+    for(let r=1;r<=n;r++){const dc=ws[X.utils.encode_cell({r,c:0})];if(dc&&dc.t==='d')dc.z='d mmm yyyy';for(let c=4;c<head.length;c++){if(c===5||c===6)continue;const cell=ws[X.utils.encode_cell({r,c})];if(cell)cell.z=fmt}}
+    ws['!cols']=[{wch:13},{wch:34},{wch:16},{wch:18},{wch:16},{wch:20},{wch:15},...ms.map(m=>({wch:Math.max(12,m.name.length+9)}))];
     ws['!autofilter']={ref:`A1:${L(head.length-1)}${n}`};
     const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Expenses');
     const buf=X.write(wb,{type:'array',bookType:'xlsx',cellDates:true});
