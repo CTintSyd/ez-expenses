@@ -502,12 +502,14 @@ function catTotals(){const res={},tot={};const add=(m,k,c)=>{if(!c)return;res[m]
         if(!s){add(m,'none',o[m]);continue}let left=o[m];const ks=Object.keys(per);ks.forEach((k,i)=>{const v=i===ks.length-1?left:Math.round(o[m]*per[k]/s);left-=v;add(m,k,v)})}}
     else for(const m in o)add(m,'none',o[m])}
   return {res,tot}}
-function typeView(){const {res,tot}=catTotals(),cols=[...CATS.map(c=>[c[0],c[1]]),['none','Not itemised']].filter(c=>tot[c[0]]);if(!cols.length)return '';
-  const all=Object.values(tot).reduce((a,b)=>a+b,0);
-  return `<div class="sec"><h2>Spending by type</h2><div class="tchips">${cols.map(c=>`<span class="tchip tc-${c[0]}"><b>${c[1]}</b> ${fc(tot[c[0]])} <small>${Math.round(tot[c[0]]/all*100)}%</small></span>`).join('')}</div>
-  <div class="card tcard"><table class="ttab"><thead><tr><th></th>${cols.map(c=>`<th class="tc-${c[0]}">${c[1]}</th>`).join('')}</tr></thead><tbody>${members().filter(m=>res[m.id]).map(m=>`<tr><th>${av(m.id,'xs')}${esc(m.name)}</th>${cols.map(c=>`<td>${res[m.id][c[0]]?fc(res[m.id][c[0]]):'–'}</td>`).join('')}</tr>`).join('')}</tbody>
-  <tfoot><tr><th>Total</th>${cols.map(c=>`<td>${fc(tot[c[0]])}</td>`).join('')}</tr></tfoot></table></div>
-  <p class="hint" style="margin-top:8px">Includes each person's share of surcharges. Expenses split without items count as Not itemised.</p></div>`}
+function typeView(){const ms=members(),res={},tot={};for(const e of S.exp){const c=eCents(e);if(!(c>0))continue;const k=catOf(e);tot[k]=(tot[k]||0)+c;const o=alloc(c,weights(e));for(const id in o){(res[id]=res[id]||{})[k]=(res[id][k]||0)+o[id]}}
+  const cols=Object.keys(ECAT).filter(k=>tot[k]);if(!cols.length)return '';const all=cols.reduce((a,k)=>a+tot[k],0);
+  const ic=k=>`<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ECAT[k][2]}</svg>`;
+  return `<div class="sec"><h2>Spending by category</h2><div class="tchips">${cols.map(k=>`<button type="button" class="tchip ccat" style="--ec:${ECAT[k][1]}" data-act="catgo" data-k="${k}" aria-label="Show ${ECAT[k][0]} expenses"><b>${ic(k)}${ECAT[k][0]}</b> ${fc(tot[k])} <small>${Math.round(tot[k]/all*100)}%</small></button>`).join('')}</div>
+  <div class="card tcard ccard"><table class="ttab"><thead><tr><th></th>${cols.map(k=>`<th style="--ec:${ECAT[k][1]}" title="${ECAT[k][0]}"><span class="cth">${ic(k)}<span>${ECAT[k][0]}</span></span></th>`).join('')}</tr></thead><tbody>${ms.filter(m=>res[m.id]).map(m=>`<tr><th>${av(m.id,'xs')}${esc(m.name)}</th>${cols.map(k=>`<td>${res[m.id][k]?fc(res[m.id][k]):'–'}</td>`).join('')}</tr>`).join('')}</tbody>
+  <tfoot><tr><th>Total</th>${cols.map(k=>`<td>${fc(tot[k])}</td>`).join('')}</tr></tfoot></table></div>
+  <p class="hint" style="margin-top:8px">Each person's share in each category, including surcharges. Tap a category to see its expenses. To move an expense, open it and pick another category.</p></div>`}
+document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act="catgo"]');if(!b)return;xfReset();XF.f='cat:'+b.dataset.k;XF.q='';S.tab='exp';render();document.querySelector('.xf')?.scrollIntoView({block:'start',behavior:'smooth'})});
 function activityView(){const L=S.log||[];return `<div class="sec"><h2>Activity</h2>${L.length?`<div class="card actv">${L.slice(0,30).map(l=>`<div class="lgr">${l.by&&members().some(m=>m.id===l.by)?av(l.by,'xs'):''}<span><b>${esc(l.by?mname(l.by):'Someone')}</b> ${esc(l.text)}<small>${esc(agoFmt(l.t))}</small></span></div>`).join('')}</div>`:'<p class="muted">Changes people make will show here.</p>'}</div>`}
 function itemsEditor(){F.items.forEach(it=>{if(it.of!=null&&typeof it.n==='string'&&/^[\s\-–—•*·+>]+/.test(it.n))it.n=it.n.replace(/^[\s\-–—•*·+>]+/,'')});const ms=members(),lab=itemLabels();
   const qw=F.qtWho&&ms.some(m=>m.id===F.qtWho)?F.qtWho:(S.me[S.tid]||ms[0]?.id);

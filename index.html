@@ -948,6 +948,26 @@ body:has(#sheet:not([hidden])){overflow:hidden}
 .imcat{font:inherit;font-size:13px;padding:3px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:150px}
 .imrow select.imcat{font-size:13px!important;height:28px!important;min-height:0!important;padding:0 22px 0 8px!important;width:auto!important;max-width:150px;border-radius:8px!important;margin-top:4px}
 .imrow .imsub{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+
+/* Spending by category */
+.tchip.ccat{border:0;cursor:pointer;font:inherit;text-align:left;background:color-mix(in srgb,var(--ec) 13%,var(--card));color:color-mix(in srgb,var(--ec) 80%,var(--ink))}
+.tchip.ccat b{display:flex;align-items:center;gap:5px}
+.ccard{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ccard .ttab th[style] {color:var(--ec)}
+.cth{display:inline-flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px;line-height:1.15;white-space:normal;max-width:84px;text-align:right}
+.ccard .ttab td,.ccard .ttab th{white-space:nowrap}
+.ccard .ttab thead th{white-space:normal;vertical-align:bottom}
+
+.ccard .ttab{border-collapse:separate;border-spacing:0}
+.ccard .ttab tbody th,.ccard .ttab tfoot th,.ccard .ttab thead th:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:6px 0 6px -6px rgba(0,0,0,.18)}
+.ccard .ttab td,.ccard .ttab thead th:not(:first-child){padding-left:14px!important}
+.cth{max-width:74px;word-break:normal;overflow-wrap:anywhere}
+
+.cth{max-width:none!important;overflow-wrap:normal!important;word-break:keep-all!important;hyphens:none}
+.cth span{display:block;max-width:80px;min-width:min-content}
+.card.ccard{padding-left:0!important;padding-right:0!important}
+.ccard .ttab tbody th,.ccard .ttab tfoot th,.ccard .ttab thead th:first-child{padding-left:14px!important;padding-right:8px!important}
+.ccard .ttab td:last-child,.ccard .ttab thead th:last-child{padding-right:14px!important}
 </style></head><body>
 <div class="sync" id="sync" hidden></div>
 <header class="top" id="top"></header>
