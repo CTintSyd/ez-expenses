@@ -161,7 +161,7 @@ function csvCell(v){v=v==null?'':String(v);return /[",\n\r]/.test(v)?`"${v.repla
 function exportCSV(){const ms=members(),h=home(),c2=c=>(c/100).toFixed(2),rows=[];
   rows.push(['Date','Description','Note','Paid by','Amount','Currency','Exchange rate',`Amount (${h})`,'Split',...ms.map(m=>`${m.name} share (${h})`)]);
   const tp={},ts={};const exps=[...S.exp].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.createdAt||0)-(b.createdAt||0));
-  for(const e of exps){const c=eCents(e);if(!(c>0))continue;const sh=alloc(c,weights(e)),pd=paidOf(e,c);for(const k in pd)tp[k]=(tp[k]||0)+pd[k];for(const k in sh)ts[k]=(ts[k]||0)+sh[k];
+  for(const e of exps){const c=eCents(e);if(!c)continue;const sh=alloc(c,weights(e)),pd=paidOf(e,c);for(const k in pd)tp[k]=(tp[k]||0)+pd[k];for(const k in sh)ts[k]=(ts[k]||0)+sh[k];
     rows.push([e.date||'',e.desc||'',[e.note,e.settled?'Already settled separately':''].filter(Boolean).join(' · '),payTxt(e),num(e.amount).toFixed(curDp(e.cur||h)),e.cur||h,e.cur&&e.cur!==h?num(e.rate):'',c2(c),MODEN[e.split?.mode||'equal']||'',...ms.map(m=>sh[m.id]?c2(sh[m.id]):'')])}
   const pays=[...S.pay].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
   if(pays.length){rows.push([]);rows.push(['Payments made']);for(const p of pays)rows.push([p.date||'',`${mname(p.from)} paid ${mname(p.to)}`,'','','','','',c2(num(p.cents))])}
@@ -238,7 +238,7 @@ const TABIC={exp:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="t
 // ---- Total spent and your share in the trip list ----
 var TOT=(()=>{try{return JSON.parse(localStorage.getItem('es-tot')||'{}')||{}}catch(e){return {}}})(),TOTQ={};
 const saveTot=()=>{try{localStorage.setItem('es-tot',JSON.stringify(TOT))}catch(e){}};
-function totFrom(exps,hc,me){let spent=0,share=0;for(const e of exps){const c=Math.round(num(e.amount)*(e.cur===hc?1:num(e.rate))*100);if(!(c>0))continue;spent+=c;if(me)share+=alloc(c,weights(e))[me]||0}return {spent,share}}
+function totFrom(exps,hc,me){let spent=0,share=0;for(const e of exps){const c=Math.round(num(e.amount)*(e.cur===hc?1:num(e.rate))*100);if(!c)continue;spent+=c;if(me)share+=alloc(c,weights(e))[me]||0}return {spent,share}}
 function noteTot(){if(!S.tid||!S.trip)return;const {share,spent}=calc(),me=S.me[S.tid];TOT[S.tid]={spent,share:me?share[me]||0:0,hc:home()};saveTot()}
 function totHtml(id,hc){if(!TOTQ[id]){TOTQ[id]=1;totFetch(id).then(ex=>{if(!Array.isArray(ex))return;const v={...totFrom(ex,hc,S.me[id]),hc};const o=TOT[id];if(!o||o.spent!==v.spent||o.share!==v.share){TOT[id]=v;saveTot();if(!S.tid)render()}}).catch(()=>{})}
   const t=TOT[id];if(!t)return '';const m=c=>money(c/100,t.hc||hc,true);return `<span class="ttot"><span>Total <b>${esc(m(t.spent))}</b></span>${S.me[id]?`<span>Your share <b>${esc(m(t.share))}</b></span>`:''}</span>`}
@@ -277,7 +277,7 @@ document.addEventListener('click',ev=>{const t=ev.target;if(t.id==='faqov')retur
   if(b.dataset.act==='faq'){ev.preventDefault();ev.stopImmediatePropagation();openFAQ()}else if(b.dataset.act==='faqx'){ev.stopImmediatePropagation();closeFAQ()}},true);
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&document.getElementById('faqov')){ev.stopImmediatePropagation();closeFAQ()}},true);
 // ---- Search and filter the expense list ----
-function settledTot(me){let c=0,m=0;for(const e of S.exp){if(!e.settled)continue;const x=eCents(e);if(!(x>0))continue;c+=x;if(me)m+=alloc(x,weights(e))[me]||0}return {c,m}}
+function settledTot(me){let c=0,m=0;for(const e of S.exp){if(!e.settled)continue;const x=eCents(e);if(!x)continue;c+=x;if(me)m+=alloc(x,weights(e))[me]||0}return {c,m}}
 document.addEventListener('change',ev=>{if(ev.target.id==='f-settled'&&typeof F!=='undefined'&&F)F.settled=ev.target.checked});
 function xslKeep(x){const r=document.querySelector('.xchips');if(!r)return;r.scrollLeft=x;const p=r.querySelector('[aria-pressed="true"]');if(p){const a=p.offsetLeft-r.offsetLeft,b=a+p.offsetWidth;if(a<r.scrollLeft)r.scrollLeft=a-8;else if(b>r.scrollLeft+r.clientWidth)r.scrollLeft=b-r.clientWidth+8}}
 function xqKeep(a){if(!a)return;const i=document.getElementById('xq');if(!i)return;i.focus();try{i.setSelectionRange(a[0],a[0])}catch(e){}}
@@ -338,6 +338,7 @@ const catSvg=(k,sz)=>`<svg viewBox="0 0 24 24" width="${sz||16}" height="${sz||1
 function catPick(){if(F.catAuto!==false){const g=guessCat(F.desc,F.mode);if(g!==F.cat)F.cat=g}else if(!F.cat)F.cat=guessCat(F.desc,F.mode);return `<div class="catpick"><span class="catlab">Category${F.catAuto!==false?' <small>picked from the description</small>':''}</span><div class="catrow" role="radiogroup" aria-label="Category">${Object.entries(ECAT).map(([k,v])=>`<button type="button" class="catb" style="--ec:${v[1]}" data-act="fcat" data-k="${k}" role="radio" aria-checked="${F.cat===k}">${catSvg(k)}<span>${v[0]}</span></button>`).join('')}</div></div>`}
 function catAutoSet(){if(!F||F.catAuto===false)return;const k=guessCat(F.desc,F.mode);if(k===F.cat)return;F.cat=k;document.querySelectorAll('.catb').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.k===k)))}
 document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act="fcat"]');if(!b||!F)return;F.cat=b.dataset.k;F.catAuto=false;document.querySelectorAll('.catb').forEach(x=>x.setAttribute('aria-checked',String(x===b)));const l=document.querySelector('.catlab small');if(l)l.remove()});
+document.addEventListener('change',ev=>{if(ev.target.id==='f-credit'&&typeof F!=='undefined'&&F){F.credit=ev.target.checked;const st=document.getElementById('panel')?.scrollTop;renderForm();const p=document.getElementById('panel');if(p&&st!=null)p.scrollTop=st}});
 // ---- Trip colour and cover photo ----
 const TCOL=[['#2f6fde','Blue'],['#e0673a','Orange'],['#2e9d6a','Green'],['#8a5cd1','Purple'],['#d4477a','Pink'],['#14919f','Teal'],['#c48a1c','Gold'],['#47546e','Slate']];
 const tColor=(t,id)=>{if(/^#[0-9a-f]{6}$/i.test(t?.color||''))return t.color;let h=0;for(const c of String(id||''))h=(h*31+c.charCodeAt(0))>>>0;return TCOL[h%TCOL.length][0]};
@@ -372,11 +373,11 @@ const covSet=async(tid,data)=>{put(`trips/${tid}/receipts/cover`,{data})};
 const covDel=async tid=>{del(`trips/${tid}/receipts/cover`)};
 const eCents=e=>Math.round(num(e.amount)*(e.cur===home()?1:num(e.rate))*100);
 const weights=e=>{const p=e.split?.parts||{},w={};for(const k in p){const v=num(p[k]);if(v>0)w[k]=v}return w};
-function alloc(total,w){const ids=Object.keys(w).filter(k=>w[k]>0),sum=ids.reduce((a,k)=>a+w[k],0),out={};if(!sum||total<=0)return out;let used=0;const rem=[];
+function alloc(total,w){if(total<0){const r=alloc(-total,w);for(const k in r)r[k]=-r[k];return r}const ids=Object.keys(w).filter(k=>w[k]>0),sum=ids.reduce((a,k)=>a+w[k],0),out={};if(!sum||total<=0)return out;let used=0;const rem=[];
   for(const k of ids){const x=total*w[k]/sum,f=Math.floor(x);out[k]=f;used+=f;rem.push([x-f,k])}
   rem.sort((a,b)=>b[0]-a[0]);for(let i=0;i<total-used;i++)out[rem[i%rem.length][1]]++;return out}
 function calc(){const net={},share={};let spent=0;members().forEach(m=>{net[m.id]=0;share[m.id]=0});
-  for(const e of S.exp){const c=eCents(e);if(!(c>0))continue;spent+=c;if(!e.settled){const pd=paidOf(e,c);for(const k in pd)net[k]=(net[k]||0)+pd[k]}const o=alloc(c,weights(e));for(const k in o){if(!e.settled)net[k]=(net[k]||0)-o[k];share[k]=(share[k]||0)+o[k]}}
+  for(const e of S.exp){const c=eCents(e);if(!c)continue;spent+=c;if(!e.settled){const pd=paidOf(e,c);for(const k in pd)net[k]=(net[k]||0)+pd[k]}const o=alloc(c,weights(e));for(const k in o){if(!e.settled)net[k]=(net[k]||0)-o[k];share[k]=(share[k]||0)+o[k]}}
   for(const p of S.pay){const c=Math.round(num(p.cents));net[p.from]=(net[p.from]||0)+c;net[p.to]=(net[p.to]||0)-c}
   return{net,share,spent}}
 function settle(net){const cr=[],dr=[];for(const k in net){if(net[k]>0)cr.push([k,net[k]]);else if(net[k]<0)dr.push([k,-net[k]])}
@@ -437,7 +438,7 @@ function expView(){if(!S.exp.length)return `<section class="band"><div class="em
   const me=S.me[S.tid],rows=[...S.exp].filter(xfOk).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0)),days=[];
   for(const e of rows){const d=e.date||'';if(!days.length||days[days.length-1].d!==d)days.push({d,items:[]});days[days.length-1].items.push(e)}
   return `<section class="band"><div class="imbar">${selTop()}${SEL?'':'<button type="button" class="btn small chipb" data-act="imx-open"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v10M7.5 9.5L12 14l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Import</button>'}</div>${SEL?'':xfBar()}${SEL?'':xfSummary(rows)}${days.map(g=>`<h3 class="day"><span>${esc(fmtDate(g.d))}</span><span>${fc(g.items.reduce((s,e)=>s+eCents(e),0))}</span></h3><ul class="list">${g.items.map(e=>{const c=eCents(e),mine=alloc(c,weights(e))[me]||0;
-    return `<li class="swl${SEL?.has(e.id)?' picked':''}"><button type="button" class="xdel" data-act="sw-del" data-id="${esc(e.id)}" tabindex="-1">Delete</button><button type="button" class="exp${SEL?' sel':''}" data-act="edit" data-id="${esc(e.id)}">${SEL?`<span class="selck${SEL.has(e.id)?' on':''}" aria-hidden="true"></span>`:''}${catIcon(e)}<span class="ed"><b>${esc(e.desc)}</b><small>${esc(payLabel(e,me))} paid, ${esc(splitLabel(e))}${e.receipt?', with receipt':''}</small>${e.settled?'<small class="stag">Already settled</small>':''}${e.note?`<small class="enote"><b>Note:</b> ${esc(e.note)}</small>`:''}</span><span class="amt">${fc(c)}${e.cur!==home()?`<small>${esc(money(num(e.amount),e.cur))}</small>`:''}${mine?`<small class="mine">yours ${fc(mine)}</small>`:''}</span></button></li>`}).join('')}</ul>`).join('')}${selBar()}</section>`}
+    return `<li class="swl${SEL?.has(e.id)?' picked':''}"><button type="button" class="xdel" data-act="sw-del" data-id="${esc(e.id)}" tabindex="-1">Delete</button><button type="button" class="exp${SEL?' sel':''}" data-act="edit" data-id="${esc(e.id)}">${SEL?`<span class="selck${SEL.has(e.id)?' on':''}" aria-hidden="true"></span>`:''}${catIcon(e)}<span class="ed"><b>${esc(e.desc)}</b><small>${esc(payLabel(e,me))} ${c<0?'got back':'paid'}, ${esc(splitLabel(e))}${e.receipt?', with receipt':''}</small>${c<0?'<small class="stag crtag">Refund or credit</small>':''}${e.settled?'<small class="stag">Already settled</small>':''}${e.note?`<small class="enote"><b>Note:</b> ${esc(e.note)}</small>`:''}</span><span class="amt${c<0?' cr':''}">${fc(c)}${e.cur!==home()?`<small>${esc(money(num(e.amount),e.cur))}</small>`:''}${mine?`<small class="mine">yours ${fc(mine)}</small>`:''}</span></button></li>`}).join('')}</ul>`).join('')}${selBar()}</section>`}
 
 function settleView(){const {net}=calc(),me=S.me[S.tid],max=Math.max(1,...Object.values(net).map(Math.abs)),plan=settle(net);
   const who=id=>id===me?'You':mname(id);
@@ -461,7 +462,7 @@ function tripView(){const t=S.trip,rates=t.rates||{};
 
 function curOptions(){const r=Object.keys(S.trip?.rates||{});return [home(),...r.filter(c=>c!==home()),...CURS.filter(c=>c!==home()&&!r.includes(c))]}
 function openForm(e){delArm=false;const me=S.me[S.tid];
-  if(e)F={id:e.id,desc:e.desc||'',note:e.note||'',settled:!!e.settled,cat:catOf(e),catAuto:!ECAT[e.cat],amount:String(e.amount??''),cur:e.cur||home(),rate:e.cur!==home()?String(e.rate??''):'',paidBy:e.paidBy,multi:!!(e.payers&&Object.keys(e.payers).length>1),payers:e.payers?Object.fromEntries(Object.entries(e.payers).map(([k,v])=>[k,String(v)])):null,date:e.date||today(),mode:e.split?.mode||'equal',parts:{...(e.split?.parts||{})},items:(e.split?.items||[]).map(it=>({n:it.n||'',p:String(it.p??''),who:[...(it.who||[])],c:it.c||'food',...(Number.isInteger(it.of)?{of:it.of}:{})})),receipt:e.receipt||null,file:null,drop:false,createdBy:e.createdBy,createdAt:e.createdAt,nb:{...(e.split?.book||{})},pd:JSON.parse(JSON.stringify(e.split?.dates||{}))};
+  if(e)F={id:e.id,desc:e.desc||'',note:e.note||'',settled:!!e.settled,cat:catOf(e),catAuto:!ECAT[e.cat],credit:num(e.amount)<0,amount:String(Math.abs(num(e.amount))||''),cur:e.cur||home(),rate:e.cur!==home()?String(e.rate??''):'',paidBy:e.paidBy,multi:!!(e.payers&&Object.keys(e.payers).length>1),payers:e.payers?Object.fromEntries(Object.entries(e.payers).map(([k,v])=>[k,String(v)])):null,date:e.date||today(),mode:e.split?.mode||'equal',parts:{...(e.split?.parts||{})},items:(e.split?.items||[]).map(it=>({n:it.n||'',p:String(it.p??''),who:[...(it.who||[])],c:it.c||'food',...(Number.isInteger(it.of)?{of:it.of}:{})})),receipt:e.receipt||null,file:null,drop:false,createdBy:e.createdBy,createdAt:e.createdAt,nb:{...(e.split?.book||{})},pd:JSON.parse(JSON.stringify(e.split?.dates||{}))};
   else{const last=[...S.exp].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0],cur=last?.cur||home();
     F={desc:'',note:'',amount:'',rateAuto:true,cur,rate:cur!==home()?String(S.trip.rates?.[cur]??''):'',paidBy:me,date:today(),mode:'equal',parts:Object.fromEntries(members().map(m=>[m.id,1])),items:[],receipt:null,file:null,drop:false,nb:{},pd:{}}}
   if(F.mode==='items'&&F.items.length){const x=Math.round((num(F.amount)-F.items.reduce((t,it)=>t+num(it.p),0))*100)/100;F.extra=x?String(x):'';F.xs=Array.isArray(e?.split?.extras)&&e.split.extras.length?e.split.extras.map(z=>({n:z.n||'',a:String(z.a??'')})):x?[{n:'Extras',a:String(x)}]:[]}else{F.extra='';F.xs=[]}
@@ -497,13 +498,13 @@ const agoFmt=t=>{try{return new Date(t).toLocaleString('en-AU',{weekday:'short',
 const dupOf=()=>{if(!F||F.id)return null;const amt=F.mode==='items'?itemMath().total:num(F.amount),cents=Math.round(amt*100),dt=F.date||today(),ds=(F.desc||'').trim().toLowerCase();if(!(cents>0))return null;
   return S.exp.find(e=>e.cur===F.cur&&Math.round(num(e.amount)*100)===cents&&(e.date===dt||(ds&&(e.desc||'').trim().toLowerCase()===ds)))||null};
 function catTotals(){const res={},tot={};const add=(m,k,c)=>{if(!c)return;res[m]=res[m]||{};res[m][k]=(res[m][k]||0)+c;tot[k]=(tot[k]||0)+c};
-  for(const e of S.exp){const c=eCents(e);if(!(c>0))continue;const o=alloc(c,weights(e));
+  for(const e of S.exp){const c=eCents(e);if(!c)continue;const o=alloc(c,weights(e));
     if(e.split?.mode==='items'&&Array.isArray(e.split.items)){for(const m in o){const per={};let s=0;e.split.items.forEach(x=>{const w=x.who||[];if(w.includes(m)){const v=num(x.p)/w.length,k=x.c||'food';per[k]=(per[k]||0)+v;s+=v}});
         if(!s){add(m,'none',o[m]);continue}let left=o[m];const ks=Object.keys(per);ks.forEach((k,i)=>{const v=i===ks.length-1?left:Math.round(o[m]*per[k]/s);left-=v;add(m,k,v)})}}
     else for(const m in o)add(m,'none',o[m])}
   return {res,tot}}
 const fcw=c=>fc(Math.round(c/100)*100).replace(/[.,]00(?=\D*$)/,'');
-function typeView(){const ms=members(),res={},tot={};for(const e of S.exp){const c=eCents(e);if(!(c>0))continue;const k=catOf(e);tot[k]=(tot[k]||0)+c;const o=alloc(c,weights(e));for(const id in o){(res[id]=res[id]||{})[k]=(res[id][k]||0)+o[id]}}
+function typeView(){const ms=members(),res={},tot={};for(const e of S.exp){const c=eCents(e);if(!c)continue;const k=catOf(e);tot[k]=(tot[k]||0)+c;const o=alloc(c,weights(e));for(const id in o){(res[id]=res[id]||{})[k]=(res[id][k]||0)+o[id]}}
   const cols=Object.keys(ECAT).filter(k=>tot[k]);if(!cols.length)return '';const all=cols.reduce((a,k)=>a+tot[k],0);
   const ic=k=>`<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ECAT[k][2]}</svg>`;
   return `<div class="sec"><h2>Spending by category</h2><div class="tchips">${cols.map(k=>`<button type="button" class="tchip ccat" style="--ec:${ECAT[k][1]}" data-act="catgo" data-k="${k}" aria-label="Show ${ECAT[k][0]} expenses"><b>${ic(k)}${ECAT[k][0]}</b> ${fc(tot[k])} <small>${Math.round(tot[k]/all*100)}%</small></button>`).join('')}</div>
@@ -554,11 +555,12 @@ function renderForm(){const foreign=F.cur!==home(),modes=[['equal','Equal'],['it
   <form id="ef" class="stackf" novalidate>
     <div class="amtrow"><label>Amount${F.mode==='items'?' <small>adds up the items</small>':''}<span class="amtw"><span class="asym" aria-hidden="true">${esc(curSym(F.cur))}</span><input id="f-amount" inputmode="decimal" value="${esc(F.amount)}" placeholder="0.00" autocomplete="off"${F.mode==='items'?' readonly class="ro" tabindex="-1"':''}></span></label>
       <label>Currency<select id="f-cur">${curOptions().map(c=>`<option${c===F.cur?' selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
+    <label class="crtog"><input type="checkbox" id="f-credit"${F.credit?' checked':''}><span><b>Refund or credit</b><small>Money coming back, like a refunded deposit. It lowers what everyone owes.</small></span></label>
     ${foreign?`<label>Exchange rate <small>1 ${esc(F.cur)} = how many ${esc(home())}?</small><input id="f-rate" inputmode="decimal" value="${esc(F.rate)}" placeholder="e.g. 0.21"></label>`:''}
     ${foreign?'<p class="hint fxh" id="f-fx"></p>':''}<p class="hint" id="f-conv"></p>
     <label>What for?<input id="f-desc" maxlength="80" value="${esc(F.desc)}" placeholder="Dinner, fuel, Airbnb, groceries…"></label>
     ${catPick()}
-    <div class="two"><label>Paid by<select id="f-paid">${members().map(m=>`<option value="${esc(m.id)}"${!F.multi&&m.id===F.paidBy?' selected':''}>${esc(m.name)}</option>`).join('')}<option value="__multi"${F.multi?' selected':''}>Several people…</option></select></label>
+    <div class="two"><label>${F.credit?'Received by':'Paid by'}<select id="f-paid">${members().map(m=>`<option value="${esc(m.id)}"${!F.multi&&m.id===F.paidBy?' selected':''}>${esc(m.name)}</option>`).join('')}<option value="__multi"${F.multi?' selected':''}>Several people…</option></select></label>
       <label>Date<input id="f-date" type="date" value="${esc(F.date)}"></label></div>
     ${payersBlock()}
     <fieldset><legend class="slg">Split<button type="button" class="qb${F.help?' on':''}" data-act="shelp" aria-label="How splitting works" aria-expanded="${!!F.help}">?</button></legend>${F.help?splitGuide(modes):''}<div class="seg">${modes.map(([k,l])=>`<button type="button" data-act="mode" data-mode="${k}" aria-pressed="${F.mode===k}">${l}</button>`).join('')}</div><p class="mhint">${esc(SPLITHELP[F.mode]?.[1]||'')}</p>${splitEditor()}<p class="hint" id="f-left"></p></fieldset>
@@ -615,7 +617,7 @@ async function saveExpense(){if(!F)return;const amount=F.mode==='items'?itemMath
   const me=S.me[S.tid];
   if(photo)put(`trips/${S.tid}/receipts/${id}`,{data:photo});
   else if(F.drop&&F.receipt)del(`trips/${S.tid}/receipts/${id}`);
-  put(`trips/${S.tid}/expenses/${id}`,withHist({desc:F.desc.trim()||'Expense',note:String(F.note||'').trim().slice(0,500),settled:!!F.settled,cat:ECAT[F.cat]?F.cat:guessCat(F.desc,F.mode),amount,cur:F.cur,rate,paidBy:F.paidBy,payers:PC.payers||null,date:F.date||today(),split:items?{mode:'items',parts,items,...(F.xs?.some(x=>num(x.a))?{extras:F.xs.filter(x=>num(x.a)).map(x=>({n:(x.n||'').trim()||'Extra',a:Math.round(num(x.a)*100)/100}))}:{})}:{mode:F.mode,parts,...(F.mode==='nights'?nightsMeta(parts):{})},receipt:receipt||null,createdBy:F.createdBy||me,createdAt:F.createdAt||Date.now(),updatedAt:Date.now(),updatedBy:me}));
+  put(`trips/${S.tid}/expenses/${id}`,withHist({desc:F.desc.trim()||'Expense',note:String(F.note||'').trim().slice(0,500),settled:!!F.settled,cat:ECAT[F.cat]?F.cat:guessCat(F.desc,F.mode),amount:F.credit?-amount:amount,cur:F.cur,rate,paidBy:F.paidBy,payers:PC.payers||null,date:F.date||today(),split:items?{mode:'items',parts,items,...(F.xs?.some(x=>num(x.a))?{extras:F.xs.filter(x=>num(x.a)).map(x=>({n:(x.n||'').trim()||'Extra',a:Math.round(num(x.a)*100)/100}))}:{})}:{mode:F.mode,parts,...(F.mode==='nights'?nightsMeta(parts):{})},receipt:receipt||null,createdBy:F.createdBy||me,createdAt:F.createdAt||Date.now(),updatedAt:Date.now(),updatedBy:me}));
   if(foreign&&num(S.trip.rates?.[F.cur])!==rate)tripSave({rates:{...(S.trip.rates||{}),[F.cur]:rate}});
   logAct(`${F.id?'edited':'added'} ${F.desc.trim()||'Expense'} (${money(amount,F.cur)})`);const wasEdit=!!F.id;closeSheet();toast(wasEdit?'Expense updated':'Expense added')}
 function tripSave(patch){return put('trips/'+S.tid,{...S.tripRaw,...patch})}
@@ -671,7 +673,7 @@ const payBox=id=>{const t=payOf(id);return t?`<span class="payid"><span><small>$
 function showPerson(id){const me=S.me[S.tid],who=x=>x===me?'You':mname(x),cv=(v,c)=>c===home()?fc(Math.round(v*100)):money(v,c),{net}=calc();
   let paid=0,share=0;const rows=[];
   const exps=[...S.exp].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0));
-  for(const e of exps){const c=eCents(e);if(!(c>0))continue;const mine=alloc(c,weights(e))[id]||0,pm=paidOf(e,c)[id]||0,payer=pm>0;if(!e.settled){if(payer)paid+=pm;share+=mine}if(!mine&&!payer)continue;
+  for(const e of exps){const c=eCents(e);if(!c)continue;const mine=alloc(c,weights(e))[id]||0,pm=paidOf(e,c)[id]||0,payer=pm>0;if(!e.settled){if(payer)paid+=pm;share+=mine}if(!mine&&!payer)continue;
     let detail='';
     if(mine&&e.split?.mode==='items'&&Array.isArray(e.split.items)){const its=e.split.items,isum=its.reduce((t,x)=>t+num(x.p),0),extra=Math.round((num(e.amount)-isum)*100)/100,asum=its.filter(x=>(x.who||[]).length).reduce((t,x)=>t+num(x.p),0);let myItems=0;const lines=[];
       its.forEach(x=>{const w=x.who||[];if(w.includes(id)){const part=num(x.p)/w.length;myItems+=part;lines.push(`<li${x.of!=null?' class="ao"':''}><span>${x.of!=null?'↳ ':''}${esc(x.n)}${w.length>1?` <small>${fracLabel(w.length)} of ${esc(cv(num(x.p),e.cur))}</small>`:''}</span><span>${esc(cv(part,e.cur))}</span></li>`)}});
@@ -890,7 +892,7 @@ function imRender(){if(!IM)return;const p=$('#panel');if(!p)return;const ms=memb
     <div class="imtop"><span>${IM.rows.length} found${ins?` · ${ins} money in`:''}${dups?` · ${dups} already added?`:''}</span><span><button type="button" class="btn small" data-act="imx-all">All</button><button type="button" class="btn small" data-act="imx-none">None</button></span></div>
     <p class="hint" style="margin:-4px 0 0">Untick anything that isn't shared. Money in and likely duplicates start unticked.</p>
     <ul class="imlist">${IM.rows.map((r,i)=>`<li class="imrow${r.on?' on':''}"><label class="imck"><input type="checkbox" data-i="${i}" class="imon"${r.on?' checked':''} aria-label="Add ${esc(r.desc)}"></label>
-      <span class="imm"><input class="imdesc" data-i="${i}" value="${esc(r.desc)}" maxlength="80" aria-label="Description"><span class="imsub"><input type="date" class="imdate" data-i="${i}" value="${esc(r.date)}" aria-label="Date"><select class="imcat" data-i="${i}" aria-label="Category">${Object.entries(ECAT).map(([k,v])=>`<option value="${k}"${(r.cat||guessCat(r.desc))===k?' selected':''}>${v[0]}</option>`).join('')}</select>${r.dir==='in'?'<em class="tag in">money in</em>':''}${r.dup?'<em class="tag dup">already added?</em>':''}</span></span>
+      <span class="imm"><input class="imdesc" data-i="${i}" value="${esc(r.desc)}" maxlength="80" aria-label="Description"><span class="imsub"><input type="date" class="imdate" data-i="${i}" value="${esc(r.date)}" aria-label="Date"><select class="imcat" data-i="${i}" aria-label="Category">${Object.entries(ECAT).map(([k,v])=>`<option value="${k}"${(r.cat||guessCat(r.desc))===k?' selected':''}>${v[0]}</option>`).join('')}</select>${r.dir==='in'?'<em class="tag in">refund or credit</em>':''}${r.dup?'<em class="tag dup">already added?</em>':''}</span></span>
       <span class="ima"><span class="psym" aria-hidden="true">${esc(curSym(IM.cur))}</span><input class="imamt" data-i="${i}" inputmode="decimal" value="${esc(r.amount)}" aria-label="Amount"></span></li>`).join('')}</ul>
     <label class="btn small file imaddmore">+ Add another screenshot or file<input type="file" class="imfile" accept="image/*,.csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods" multiple></label>${status}
     <fieldset class="imset"><legend>For all ticked expenses</legend>
@@ -907,7 +909,7 @@ async function imSave(){const sel=imSel(),err=m=>{const e=$('#im-err');if(e)e.te
   const parts={};for(const m of members())if(IM.who[m.id])parts[m.id]=1;if(!Object.keys(parts).length)return err('Choose who these are split between.');
   const fx=IM.cur!==home(),rate=fx?num(IM.rate):1;if(!(rate>0))return err(`Enter the exchange rate for ${IM.cur}.`);
   const b=$('#im-save');if(b){b.disabled=true;b.textContent='Adding…'}const me=S.me[S.tid],now=Date.now();let tot=0;
-  try{for(const [k,r] of sel.entries()){const amount=num(r.amount);tot+=amount;
+  try{for(const [k,r] of sel.entries()){const amount=num(r.amount)*(r.dir==='in'?-1:1);tot+=amount;
     await imPut(`trips/${S.tid}/expenses/${rid(12)}`,{desc:r.desc.trim()||'Expense',cat:ECAT[r.cat]?r.cat:guessCat(r.desc),amount,cur:IM.cur,rate,paidBy:IM.paidBy,date:r.date||today(),split:{mode:'equal',parts},receipt:null,createdBy:me,createdAt:now+k,updatedAt:now+k,updatedBy:me})}}
   catch(e){if(b){b.disabled=false;b.textContent=imBtn()}return err(e?.message||"Couldn't save. Check your signal and try again.")}
   if(fx&&num(S.trip.rates?.[IM.cur])!==rate)tripSave({rates:{...(S.trip.rates||{}),[IM.cur]:rate}});
