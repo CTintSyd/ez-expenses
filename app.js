@@ -341,6 +341,48 @@ document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act="f
 document.addEventListener('change',ev=>{if(ev.target.id==='f-credit'&&typeof F!=='undefined'&&F){F.credit=ev.target.checked;const st=document.getElementById('panel')?.scrollTop;renderForm();const p=document.getElementById('panel');if(p&&st!=null)p.scrollTop=st}});
 // ---- Export as an Excel workbook ----
 function splitTxt(e){const m=e.split?.mode||'equal',n=Object.keys(weights(e)).length;return m==='equal'?(n===members().length?`Equal (everyone, ${n})`:`Equal (${n} people)`):({items:'Items',exact:'Amounts',nights:'Nights',percent:'Percentage',shares:'Shares'}[m]||m)}
+// One tab per unequal split, showing the working with live formulas
+function calcSheet(X,e,c){const ms=members(),h=home(),cur=e.cur||h,foreign=cur!==h,rate=foreign?num(e.rate):1,mode=e.split?.mode||'equal';
+  const fmtFor=k=>{const dp=curDp(k),sym=curSym(k).replace(/"/g,''),z=dp?'.'+'0'.repeat(dp):'';return `"${sym}"#,##0${z};-"${sym}"#,##0${z}`},F1=fmtFor(cur),FH=fmtFor(h);
+  const amt=num(e.amount),app=alloc(c,weights(e)),L=i=>X.utils.encode_col(i),rows=[],m$=v=>({v,t:'n',z:F1}),f$=(f,z)=>({f,z:z||F1});
+  const d=/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')?new Date(e.date+'T00:00:00'):(e.date||'');
+  rows.push([{v:(e.desc||'Expense')+(c<0?' (refund or credit)':''),t:'s'}]);
+  rows.push(['Date',d?{v:d,t:'d',z:'d mmm yyyy'}:'']);rows.push([c<0?'Received by':'Paid by',payTxt(e)]);
+  rows.push([`Total (${cur})`,m$(amt)]);if(foreign)rows.push([`Exchange rate (${h} per 1 ${cur})`,{v:rate,t:'n',z:'0.0000'}]);
+  rows.push(['Split method',splitTxt(e)]);rows.push(['Type of expense',ECAT[catOf(e)]?.[0]||'Other']);rows.push([]);
+  const TOT=`$B$4`,RATE=foreign?'$B$5':null;
+  if(mode==='items'&&Array.isArray(e.split?.items)&&e.split.items.length){
+    const its=e.split.items,hr=rows.length+1,first=hr+1;
+    rows.push(['Item','Type',`Price (${cur})`,'Shared by',...ms.map(m=>m.name)]);
+    its.forEach((it,i)=>{const r=first+i,who=(it.who||[]).filter(id=>ms.some(m=>m.id===id));
+      rows.push([(it.of!=null?'↳ ':'')+(it.n||'Item'),{drink:'Drink',food:'Food',other:'Other'}[it.c||'food']||'Food',m$(num(it.p)),who.length===ms.length?'Everyone':who.map(mname).join(', '),...ms.map((m,k)=>who.includes(m.id)?f$(`C${r}/${who.length}`):m$(0))])});
+    const last=first+its.length-1,sub=last+1;
+    rows.push(['Items subtotal','',f$(`SUM(C${first}:C${last})`),'',...ms.map((m,k)=>f$(`SUM(${L(4+k)}${first}:${L(4+k)}${last})`))]);
+    const isum=its.reduce((a,it)=>a+num(it.p),0),extra=Math.round((Math.abs(amt)-isum)*100)/100;
+    let xl=Array.isArray(e.split.extras)&&e.split.extras.length&&Math.abs(e.split.extras.reduce((a,x)=>a+num(x.a),0)-extra)<0.02?e.split.extras:(Math.abs(extra)>=0.01?[{n:extra>0?'Extras (surcharge, fees)':'Discount',a:extra}]:[]);
+    const x1=sub+1;xl.forEach((x,j)=>{const r=x1+j;rows.push([x.n||'Extra','',m$(num(x.a)),'Shared in proportion to items',...ms.map((m,k)=>f$(`$C${r}*${L(4+k)}$${sub}/$C$${sub}`))])});
+    const xn=x1+xl.length-1,tr=xn+1;
+    rows.push([c<0?'Total (refund)':'Total','',f$(xl.length?`C${sub}+SUM(C${x1}:C${xn})`:`C${sub}`),'',...ms.map((m,k)=>f$(xl.length?`${L(4+k)}${sub}+SUM(${L(4+k)}${x1}:${L(4+k)}${xn})`:`${L(4+k)}${sub}`))]);
+    let lastr=tr;if(foreign){lastr=tr+1;rows.push([`Total in ${h}`,'','','',...ms.map((m,k)=>f$(`${L(4+k)}${tr}*${RATE}`,FH))])}
+    rows.push([`Share in the app (${h}, rounded to the cent)`,'','','',...ms.map(m=>({v:(app[m.id]||0)/100,t:'n',z:FH}))]);
+    rows.push([]);rows.push(['How it works: each item is split equally between the people who had it. Surcharges, fees and discounts are shared in proportion to what each person had.']);
+    if(c<0)rows.push(['This is a refund or credit, so the shares come off what each person owes.']);
+    const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:30},{wch:8},{wch:13},{wch:26},...ms.map(m=>({wch:Math.max(11,m.name.length+3)}))];return ws}
+  // Amounts, Nights, %, Shares: one row per person
+  const ids=ms.filter(m=>num(e.split?.parts?.[m.id])>0),hr=rows.length+1,first=hr+1,last=first+ids.length-1;
+  const lab={exact:`Amount (${cur})`,nights:'Nights',percent:'Percent',shares:'Shares'}[mode]||'Weight';
+  const hasDates=mode==='nights'&&ids.some(m=>e.split?.dates?.[m.id]);
+  const head=['Person',lab,...(hasDates?['Dates']:[]),`Share (${cur})`,...(foreign?[`Share (${h})`]:[]),`Share in the app (${h})`];
+  rows.push(head);const S=hasDates?3:2;
+  ids.forEach((m,i)=>{const r=first+i,v=num(e.split.parts[m.id]);const dd=e.split?.dates?.[m.id];
+    const share=mode==='exact'?f$(`B${r}*${TOT}/SUM($B$${first}:$B$${last})`):mode==='percent'?f$(`${TOT}*B${r}/100`):f$(`${TOT}*B${r}/SUM($B$${first}:$B$${last})`);
+    rows.push([m.name,mode==='exact'?m$(v):{v,t:'n',z:mode==='percent'?'0.##"%"':'0.##'},...(hasDates?[dd?`${dShort(dd.f)} – ${dShort(dd.t)}`:'']:[]),share,...(foreign?[f$(`${L(S)}${r}*${RATE}`,FH)]:[]),{v:(app[m.id]||0)/100,t:'n',z:FH}])});
+  rows.push(['Total',mode==='exact'?f$(`SUM(B${first}:B${last})`):{f:`SUM(B${first}:B${last})`,z:mode==='percent'?'0.##"%"':'0.##'},...(hasDates?['']:[]),f$(`SUM(${L(S)}${first}:${L(S)}${last})`),...(foreign?[f$(`SUM(${L(S+1)}${first}:${L(S+1)}${last})`,FH)]:[]),f$(`SUM(${L(head.length-1)}${first}:${L(head.length-1)}${last})`,FH)]);
+  rows.push([]);
+  rows.push([{exact:'How it works: each person pays the amount typed in for them.',nights:'How it works: each person pays the total × their nights ÷ everyone\'s nights added up.',percent:'How it works: each person pays the total × their percentage.',shares:'How it works: each person pays the total × their shares ÷ all shares added up.'}[mode]||'']);
+  if(e.split?.book&&mode==='nights')rows.push([`Booking: ${dShort(e.split.book.f)} – ${dShort(e.split.book.t)}`]);
+  if(c<0)rows.push(['This is a refund or credit, so the shares come off what each person owes.']);
+  const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:30},{wch:14},...(hasDates?[{wch:18}]:[]),{wch:14},...(foreign?[{wch:14}]:[]),{wch:22}];return ws}
 async function exportXLSX(){if(!S.trip)return;const btn=document.querySelector('[data-act="xlsx"]');if(btn){btn.disabled=true;btn.textContent='Preparing…'}
   try{let X;for(const u of['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm','https://esm.sh/xlsx@0.18.5']){try{X=await import(u);break}catch(e){}}
     if(!X)throw new Error("couldn't load the Excel maker. Check your signal");
@@ -356,7 +398,9 @@ async function exportXLSX(){if(!S.trip)return;const btn=document.querySelector('
     for(let r=1;r<=n;r++){const dc=ws[X.utils.encode_cell({r,c:0})];if(dc&&dc.t==='d')dc.z='d mmm yyyy';for(let c=4;c<head.length;c++){if(c===5||c===6)continue;const cell=ws[X.utils.encode_cell({r,c})];if(cell)cell.z=fmt}}
     ws['!cols']=[{wch:13},{wch:34},{wch:16},{wch:18},{wch:16},{wch:20},{wch:15},...ms.map(m=>({wch:Math.max(12,m.name.length+9)}))];
     ws['!autofilter']={ref:`A1:${L(head.length-1)}${n}`};
-    const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Expenses');
+    const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Expenses');const used=new Set(['Expenses']);let tabs=0;
+    exps.forEach((e,i)=>{const mode=e.split?.mode||'equal';if(mode==='equal')return;try{const sh=calcSheet(X,e,eCents(e));let nm=`${++tabs} ${(e.desc||'Expense').replace(/[\[\]:*?\/\\']/g,'').trim()}`.slice(0,31).trim(),k=2;while(used.has(nm.toLowerCase())||used.has(nm)){nm=`${tabs}-${k++} ${(e.desc||'')}`.replace(/[\[\]:*?\/\\']/g,'').slice(0,31).trim()}used.add(nm);X.utils.book_append_sheet(wb,sh,nm);
+      const cell=ws[X.utils.encode_cell({r:i+1,c:1})];if(cell){cell.l={Target:`#'${nm}'!A1`,Tooltip:'See how this was split'}}const mc=ws[X.utils.encode_cell({r:i+1,c:5})];if(mc)mc.v=mc.v+` (see tab ${tabs})`}catch(err){console.warn('calc tab',err)}});
     const buf=X.write(wb,{type:'array',bookType:'xlsx',cellDates:true});
     const name=(S.trip.name||'trip').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'-expenses.xlsx';
     await xlsxSave(name,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
