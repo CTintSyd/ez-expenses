@@ -190,9 +190,10 @@ const ECAT={
   food:['Food and drinks','#e0673a','<path d="M7 3v7a2 2 0 0 0 2 2v9M5 3v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V3M17 21V3c-2 1-3 4-3 8h3"/>'],
   groceries:['Groceries','#2e9d6a','<path d="M3 4h2l2.5 11h10l2-8H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>'],
   transport:['Transport','#14919f','<path d="M5 16h14v-4l-2-5H7l-2 5zM5 12h14"/><circle cx="8" cy="16.5" r="1.8"/><circle cx="16" cy="16.5" r="1.8"/>'],
+  stay:['Accommodation','#8a5cd1','<path d="M3 18V7M3 13h18v5M21 13a3 3 0 0 0-3-3h-7v3"/><circle cx="7" cy="10.5" r="1.5"/>'],
   fun:['Entertainment','#d4477a','<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 8v1.5M14 11.5v1M14 14.5V16"/>'],
   other:['Other','#5d6984','<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>']};
-const CAT_OLD={drinks:'food',stay:'other',shop:'other'};
+const CAT_OLD={drinks:'food',shop:'other'};
 const ECAT_RE=[
   ['stay',/airbnb|hotel|motel|hostel|booking\.com|stayz|lodge|chalet|resort|accommodation|apartment|ryokan|\brent\b|cabin|nights?\b/],
   ['transport',/uber|didi|ola\b|taxi|cab\b|fuel|petrol|diesel|shell|caltex|ampol|\bbp\b|7-eleven fuel|train|metro|subway|bus\b|ferry|flight|airline|qantas|jetstar|virgin|rex\b|parking|toll|linkt|e-?toll|van\b|car hire|rental car|hertz|avis|budget|europcar|shinkansen|jr\b|suica|opal|myki|go card|transfer/],
@@ -201,7 +202,7 @@ const ECAT_RE=[
   ['fun',/ticket|lift|ski|snowboard|lesson|tour|museum|gallery|entry|admission|park\b|onsen|spa\b|massage|cinema|movie|concert|festival|show\b|zoo|aquarium|surf|dive|kayak|golf|bowling|karaoke/],
   ['shop',/uniqlo|kmart|target|big w|myer|david jones|jb hi|apple|amazon|daiso|muji|shop|store|souvenir|clothing|pharmacy|chemist/],
   ['food',/dinner|lunch|breakfast|brunch|restaurant|cafe|bistro|kitchen|grill|pizza|burger|sushi|ramen|noodle|thai|indian|kebab|bakery|eat|food|takeaway|mcdonald|kfc|hungry jack|subway sandwich|menulog|deliveroo|doordash|uber ?eats|bayleaf|ducks|tacos/]];
-function guessCat(desc,mode){const t=String(desc||'').toLowerCase();if(/uber ?eats|menulog|deliveroo|doordash/.test(t))return 'food';for(const [k,re] of ECAT_RE)if(re.test(t))return CAT_OLD[k]||k;return 'other'}
+function guessCat(desc,mode){const t=String(desc||'').toLowerCase();if(/uber ?eats|menulog|deliveroo|doordash/.test(t))return 'food';for(const [k,re] of ECAT_RE)if(re.test(t))return CAT_OLD[k]||k;return mode==='nights'?'stay':'other'}
 function catOf(e){if(ECAT[e.cat])return e.cat;return CAT_OLD[catOf0(e)]||catOf0(e)}
 function catOf0(e){if(e.split?.mode==='items'&&Array.isArray(e.split.items)&&e.split.items.length){let f=0,d=0;for(const it of e.split.items){if((it.c||'food')==='drink')d+=num(it.p);else if((it.c||'food')==='food')f+=num(it.p)}if(f||d)return d>f?'drinks':'food'}
   const t=String(e.desc||'').toLowerCase()+' '+String(e.note||'').toLowerCase();if(/uber ?eats|menulog|deliveroo|doordash/.test(t))return 'food';for(const [k,re] of ECAT_RE)if(re.test(t))return k;return e.split?.mode==='nights'?'stay':'other'}
@@ -334,8 +335,8 @@ const skCards=()=>`<div class="tgrid sktg" aria-label="Loading" role="status">${
 const skelTrip=()=>`<section class="band" role="status" aria-label="Loading trip"><div class="skstats"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div><div class="sk sktabs"></div><div class="sklist">${[1,2,3,4,5].map(()=>'<div class="skrow"><div class="sk skic"></div><div class="skb"><div class="sk skl" style="width:60%"></div><div class="sk skl" style="width:40%"></div></div><div class="sk skl" style="width:56px"></div></div>').join('')}</div></section>`;
 // ---- Expense category picker ----
 const catSvg=(k,sz)=>`<svg viewBox="0 0 24 24" width="${sz||16}" height="${sz||16}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ECAT[k][2]}</svg>`;
-function catPick(){if(!F.cat)F.cat=guessCat(F.desc);return `<div class="catpick"><span class="catlab">Category${F.catAuto!==false?' <small>picked from the description</small>':''}</span><div class="catrow" role="radiogroup" aria-label="Category">${Object.entries(ECAT).map(([k,v])=>`<button type="button" class="catb" style="--ec:${v[1]}" data-act="fcat" data-k="${k}" role="radio" aria-checked="${F.cat===k}">${catSvg(k)}<span>${v[0]}</span></button>`).join('')}</div></div>`}
-function catAutoSet(){if(!F||F.catAuto===false)return;const k=guessCat(F.desc);if(k===F.cat)return;F.cat=k;document.querySelectorAll('.catb').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.k===k)))}
+function catPick(){if(F.catAuto!==false){const g=guessCat(F.desc,F.mode);if(g!==F.cat)F.cat=g}else if(!F.cat)F.cat=guessCat(F.desc,F.mode);return `<div class="catpick"><span class="catlab">Category${F.catAuto!==false?' <small>picked from the description</small>':''}</span><div class="catrow" role="radiogroup" aria-label="Category">${Object.entries(ECAT).map(([k,v])=>`<button type="button" class="catb" style="--ec:${v[1]}" data-act="fcat" data-k="${k}" role="radio" aria-checked="${F.cat===k}">${catSvg(k)}<span>${v[0]}</span></button>`).join('')}</div></div>`}
+function catAutoSet(){if(!F||F.catAuto===false)return;const k=guessCat(F.desc,F.mode);if(k===F.cat)return;F.cat=k;document.querySelectorAll('.catb').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.k===k)))}
 document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act="fcat"]');if(!b||!F)return;F.cat=b.dataset.k;F.catAuto=false;document.querySelectorAll('.catb').forEach(x=>x.setAttribute('aria-checked',String(x===b)));const l=document.querySelector('.catlab small');if(l)l.remove()});
 // ---- Trip colour and cover photo ----
 const TCOL=[['#2f6fde','Blue'],['#e0673a','Orange'],['#2e9d6a','Green'],['#8a5cd1','Purple'],['#d4477a','Pink'],['#14919f','Teal'],['#c48a1c','Gold'],['#47546e','Slate']];
@@ -611,7 +612,7 @@ async function saveExpense(){if(!F)return;const amount=F.mode==='items'?itemMath
   const me=S.me[S.tid];
   if(photo)put(`trips/${S.tid}/receipts/${id}`,{data:photo});
   else if(F.drop&&F.receipt)del(`trips/${S.tid}/receipts/${id}`);
-  put(`trips/${S.tid}/expenses/${id}`,withHist({desc:F.desc.trim()||'Expense',note:String(F.note||'').trim().slice(0,500),settled:!!F.settled,cat:ECAT[F.cat]?F.cat:guessCat(F.desc),amount,cur:F.cur,rate,paidBy:F.paidBy,payers:PC.payers||null,date:F.date||today(),split:items?{mode:'items',parts,items,...(F.xs?.some(x=>num(x.a))?{extras:F.xs.filter(x=>num(x.a)).map(x=>({n:(x.n||'').trim()||'Extra',a:Math.round(num(x.a)*100)/100}))}:{})}:{mode:F.mode,parts,...(F.mode==='nights'?nightsMeta(parts):{})},receipt:receipt||null,createdBy:F.createdBy||me,createdAt:F.createdAt||Date.now(),updatedAt:Date.now(),updatedBy:me}));
+  put(`trips/${S.tid}/expenses/${id}`,withHist({desc:F.desc.trim()||'Expense',note:String(F.note||'').trim().slice(0,500),settled:!!F.settled,cat:ECAT[F.cat]?F.cat:guessCat(F.desc,F.mode),amount,cur:F.cur,rate,paidBy:F.paidBy,payers:PC.payers||null,date:F.date||today(),split:items?{mode:'items',parts,items,...(F.xs?.some(x=>num(x.a))?{extras:F.xs.filter(x=>num(x.a)).map(x=>({n:(x.n||'').trim()||'Extra',a:Math.round(num(x.a)*100)/100}))}:{})}:{mode:F.mode,parts,...(F.mode==='nights'?nightsMeta(parts):{})},receipt:receipt||null,createdBy:F.createdBy||me,createdAt:F.createdAt||Date.now(),updatedAt:Date.now(),updatedBy:me}));
   if(foreign&&num(S.trip.rates?.[F.cur])!==rate)tripSave({rates:{...(S.trip.rates||{}),[F.cur]:rate}});
   logAct(`${F.id?'edited':'added'} ${F.desc.trim()||'Expense'} (${money(amount,F.cur)})`);const wasEdit=!!F.id;closeSheet();toast(wasEdit?'Expense updated':'Expense added')}
 function tripSave(patch){return put('trips/'+S.tid,{...S.tripRaw,...patch})}
