@@ -1,8 +1,8 @@
 // Keeps the app itself loading with no signal. Trip data is handled by Firebase's own offline cache.
-const CACHE = 'rts-v107';
+const CACHE = 'rts-v108';
 const SHELL = ['./', './index.html', './firebase-config.js', './app.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/maskable-512.png'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -17,7 +17,8 @@ self.addEventListener('fetch', e => {
   if (!isApp && !isLib) return;
   if (req.mode === 'navigate' || isApp) {
     // Network first so updates arrive; fall back to the saved copy offline.
-    e.respondWith(fetch(req).then(r => {
+    // 'no-cache' asks the server whether there's a newer copy every time, so updates show straight away.
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req.mode === 'navigate' ? './index.html' : req, copy)); }
       return r;
     }).catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req, { ignoreSearch: true })));
