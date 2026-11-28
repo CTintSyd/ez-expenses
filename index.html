@@ -972,6 +972,26 @@ body:has(#sheet:not([hidden])){overflow:hidden}
 .ccard .ttab td:last-child,.ccard .ttab thead th:last-child{padding-right:12px!important}
 .ccard .ttab tbody th,.ccard .ttab tfoot th,.ccard .ttab thead th:first-child{padding-left:12px!important;padding-right:4px!important}
 .cth{align-items:flex-end}
+
+/* Amounts, Nights, %, several payers: avatar + name, rows in a card like Items */
+.prow>span:first-child{display:flex;align-items:center;gap:9px;min-width:0;flex-wrap:wrap}
+.prow>span:first-child .av{flex:none}
+.prow>span:first-child small{flex-basis:100%;padding-left:37px;margin-top:-2px}
+.prow:not(.nrow),.nper{background:var(--card);padding:9px 12px;margin:0!important;border-top:.5px solid var(--line)}
+.prow:not(.nrow):not(.prow + .prow),.nper:not(.nper + .nper){border-top:0;border-radius:12px 12px 0 0;margin-top:6px!important}
+.prow:not(.nrow):not(:has(+ .prow)),.nper:not(:has(+ .nper)){border-radius:0 0 12px 12px}
+.prow:not(.nrow):not(.prow + .prow):not(:has(+ .prow)),.nper:not(.nper + .nper):not(:has(+ .nper)){border-radius:12px}
+.nper .prow.nrow{background:none;padding:0;border:0}
+
+fieldset:has(> .prow){row-gap:0!important}
+fieldset:has(> .prow)>:not(.prow){margin-top:10px}
+fieldset:has(> .prow)>.prow:first-of-type{margin-top:10px!important}
+:has(> .nper){row-gap:0!important}
+.nper:not(.nper + .nper){margin-top:10px!important}
+.nper+:not(.nper){margin-top:10px}
+.prow.nrow>span:first-child{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important;font-size:inherit}
+.prow.nrow>span:first-child{font-size:14px!important;font-weight:600!important}
+.prow.nrow>span:first-child small{font-weight:400}
 </style></head><body>
 <div class="sync" id="sync" hidden></div>
 <header class="top" id="top"></header>
