@@ -189,7 +189,7 @@ function setAccent(hex){const r=document.documentElement.style;if(!hex){['--ochr
 const ECAT={
   food:['Food and drinks','#e0673a','<path d="M7 3v7a2 2 0 0 0 2 2v9M5 3v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V3M17 21V3c-2 1-3 4-3 8h3"/>'],
   groceries:['Groceries','#2e9d6a','<path d="M3 4h2l2.5 11h10l2-8H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>'],
-  transport:['Transport','#14919f','<path d="M5 16h14v-4l-2-5H7l-2 5zM5 12h14"/><circle cx="8" cy="16.5" r="1.8"/><circle cx="16" cy="16.5" r="1.8"/>'],
+  transport:['Transport','#e3a008','<path d="M5 16h14v-4l-2-5H7l-2 5zM5 12h14"/><circle cx="8" cy="16.5" r="1.8"/><circle cx="16" cy="16.5" r="1.8"/>'],
   stay:['Accommodation','#8a5cd1','<path d="M3 18V7M3 13h18v5M21 13a3 3 0 0 0-3-3h-7v3"/><circle cx="7" cy="10.5" r="1.5"/>'],
   fun:['Entertainment','#d4477a','<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 8v1.5M14 11.5v1M14 14.5V16"/>'],
   other:['Other','#5d6984','<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>']};
