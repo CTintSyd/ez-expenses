@@ -1036,6 +1036,15 @@ fieldset:has(> .prow)>.prow:first-of-type{margin-top:10px!important}
 .hnote svg{flex:none;margin-top:2px}.hnote b{color:#fff}
 .hnote{position:relative;z-index:2;background:#0f1a3a!important;border:1px solid rgba(242,193,78,.45)!important;color:#dfe6f5!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .hnote b{color:#f2c14e!important}.hnote svg{color:#f2c14e}
+
+/* Settle up: Mark paid on the same line as the payment */
+.pay .flow{flex:1 1 0;min-width:0}
+.pay .flow .txt{min-width:0;line-height:1.25}
+.pay .amt{order:2;flex:none}
+.pay [data-act="paid"]{order:3;flex:none;min-height:32px!important;padding:5px 11px!important;font-size:13px!important}
+.pay>:not(.flow):not(.amt):not([data-act="paid"]):not(.paytick){order:9;flex-basis:100%}
+@media(max-width:480px){.pay .flow .arr,.pay .flow>.av:nth-of-type(2){display:none}.pay .flow{gap:8px}.pay .flow .txt{margin-left:0}}
+@media(max-width:480px){.pay .flow>.av~.av{display:none}}
 </style></head><body>
 <div class="sync" id="sync" hidden></div>
 <header class="top" id="top"></header>
