@@ -1070,6 +1070,35 @@ fieldset:has(> .prow)>.prow:first-of-type{margin-top:10px!important}
 @media (min-width:1000px){.dleft{position:static!important;max-height:none!important;overflow:visible!important}}
 .imbody{max-width:960px;margin-inline:auto;width:100%;box-sizing:border-box}
 .imdrop .btn.file{gap:8px}
+/* What's new */
+.stag.ntag{background:#2f6fdb!important;color:#fff!important}.stag.ntag.upd{background:color-mix(in srgb,#2f6fdb 14%,transparent)!important;color:#2f6fdb!important}
+.newsum{display:flex;align-items:center;gap:8px;margin:2px 2px 8px;font-size:14px;color:var(--ink)}.ndot{width:9px;height:9px;border-radius:50%;background:#2f6fdb;flex:none}
+.trip{position:relative}.nbadge{position:absolute;top:10px;right:10px;z-index:3;background:#e0673a;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+/* Tick your own items */
+.stag.wtag{background:color-mix(in srgb,#e3a008 18%,transparent)!important;color:#8a5a00!important}.stag.wtag.mine{background:#e3a008!important;color:#fff!important}
+.asktog{display:flex!important;flex-direction:row!important;gap:10px;align-items:flex-start;background:var(--card);border-radius:12px;padding:10px 12px;margin:6px 0;cursor:pointer}
+.asktog input{width:20px!important;height:20px;min-height:0;padding:0;margin:1px 0 0;flex:none;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--teal)}
+.asktog span{display:grid;gap:2px}.asktog small{color:var(--muted);font-weight:400;font-size:13px}
+.minebody{max-width:720px;margin-inline:auto;display:grid;gap:12px;padding-bottom:28px}
+.mlist{background:var(--card);border-radius:14px;overflow:hidden}
+.mrow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-top:.5px solid var(--line)}.mrow:first-child{border-top:0}
+.mrow.ao{padding-left:34px}.mck{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.mrow.on .mck{background:var(--teal);border-color:var(--teal)}.mrow.on .mck::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.mnm{flex:1;min-width:0;display:grid;font-weight:600}.mnm small{font-weight:400;color:var(--muted);font-size:13px}.mpr{font-weight:700;font-variant-numeric:tabular-nums}
+.msum{font-size:16px;margin:0}.msum small{color:var(--muted)}
+/* Trip summary */
+.sumbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-weight:600;font-size:14px;color:var(--teal)}
+.sumtop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sumtop>div{background:var(--card);border-radius:12px;padding:10px 12px;display:grid;gap:2px}.sumtop span{font-size:13px;color:var(--muted)}.sumtop b{font-size:18px}
+.sumtop .pos b{color:#1f8a4c}.sumtop .neg b{color:#c0392b}
+.sumcats{padding:6px 12px}.scr{display:grid;grid-template-columns:minmax(0,1.1fr) 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:.5px solid var(--line)}.scr:first-child{border-top:0}
+.scn{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px}.scn svg{color:var(--ec);flex:none}.scb{height:10px;border-radius:6px;background:var(--soft);overflow:hidden}.scb i{display:block;height:100%;border-radius:6px}
+.sumfacts{padding:10px 14px}.sumfacts p{margin:4px 0;font-size:15px}
+/* Receipt zoom */
+.zbox{position:relative;overflow:hidden;border-radius:14px;touch-action:pan-y}
+.zbox.zoomed{touch-action:none}
+.zbox img{touch-action:inherit;user-select:none;-webkit-user-select:none;will-change:transform;cursor:zoom-in}.zbox.zoomed img{cursor:grab}
+.zctl{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;z-index:2}
+.zbtn{border:0;border-radius:10px;min-width:40px;height:40px;padding:0 10px;font-size:20px;font-weight:700;background:rgba(15,20,35,.72);color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.zbtn.zreset{font-size:14px}
 </style></head><body>
 <div class="sync" id="sync" hidden></div>
 <header class="top" id="top"></header>
