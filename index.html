@@ -1057,6 +1057,16 @@ fieldset:has(> .prow)>.prow:first-of-type{margin-top:10px!important}
 .swl.settled .exp .amt{opacity:.6}
 .swl.settled .exp .amt,.swl.settled .exp .amt small{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:currentColor}
 .stag.stset{display:inline-flex!important;align-items:center;gap:4px;background:color-mix(in srgb,var(--muted) 18%,transparent)!important;color:var(--ink)!important;opacity:.85}
+
+/* Already settled: soft green 'done' look instead of grey */
+.swl.settled .exp{background:color-mix(in srgb,#2e9d6a 9%,var(--card))!important;box-shadow:inset 4px 0 0 #2e9d6a}
+.swl.settled .exp .ed>b,.swl.settled .exp .ed>small:not(.stag),.swl.settled .exp .eic{opacity:1}
+.swl.settled .exp .ed>b{color:var(--ink)}
+.swl.settled .exp .amt{opacity:1;color:color-mix(in srgb,#1f6f4a 85%,var(--ink))}
+.swl.settled .exp .amt.cr{color:#2e9d6a}
+.swl.settled .exp .amt small{color:color-mix(in srgb,#1f6f4a 70%,var(--muted))!important}
+.swl.settled .exp .amt,.swl.settled .exp .amt small{text-decoration-color:color-mix(in srgb,#2e9d6a 70%,transparent)}
+.stag.stset{background:#2e9d6a!important;color:#fff!important;opacity:1}
 </style></head><body>
 <div class="sync" id="sync" hidden></div>
 <header class="top" id="top"></header>
