@@ -1045,6 +1045,11 @@ fieldset:has(> .prow)>.prow:first-of-type{margin-top:10px!important}
 .pay>:not(.flow):not(.amt):not([data-act="paid"]):not(.paytick){order:9;flex-basis:100%}
 @media(max-width:480px){.pay .flow .arr,.pay .flow>.av:nth-of-type(2){display:none}.pay .flow{gap:8px}.pay .flow .txt{margin-left:0}}
 @media(max-width:480px){.pay .flow>.av~.av{display:none}}
+
+/* Who added each expense */
+.exp .ed small.addby{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:12px!important;color:var(--muted)}
+.exp .ed small.addby .av{width:16px;height:16px;font-size:9px;flex:none}
+.ph h2 .fadd{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:2px;letter-spacing:0}
 </style></head><body>
 <div class="sync" id="sync" hidden></div>
 <header class="top" id="top"></header>
