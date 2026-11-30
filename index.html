@@ -1050,6 +1050,13 @@ fieldset:has(> .prow)>.prow:first-of-type{margin-top:10px!important}
 .exp .ed small.addby{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:12px!important;color:var(--muted)}
 .exp .ed small.addby .av{width:16px;height:16px;font-size:9px;flex:none}
 .ph h2 .fadd{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:2px;letter-spacing:0}
+
+/* Already-settled expenses look done */
+.swl.settled .exp{background:color-mix(in srgb,var(--line) 45%,var(--card))!important}
+.swl.settled .exp .ed>b,.swl.settled .exp .ed>small:not(.stag),.swl.settled .exp .eic{opacity:.55}
+.swl.settled .exp .amt{opacity:.6}
+.swl.settled .exp .amt,.swl.settled .exp .amt small{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:currentColor}
+.stag.stset{display:inline-flex!important;align-items:center;gap:4px;background:color-mix(in srgb,var(--muted) 18%,transparent)!important;color:var(--ink)!important;opacity:.85}
 </style></head><body>
 <div class="sync" id="sync" hidden></div>
 <header class="top" id="top"></header>
