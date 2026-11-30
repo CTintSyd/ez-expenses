@@ -512,6 +512,30 @@ function billAuto(){if(!S.trip||!S.tid)return;
   if(AUTOBILL===S.tid&&S.me[S.tid]&&members().some(m=>m.id===S.me[S.tid])&&$('#sheet').hidden){AUTOBILL=null;setTimeout(()=>{openForm();setTimeout(()=>{const b=document.querySelector('[data-act="mode"][data-mode="items"]');if(b)b.click()},30)},60)}
   if(S.trip.kind==='bill'&&S.trip.autoName){const e=S.exp.find(x=>(x.desc||'').trim()&&x.desc!=='Expense');if(e){S.trip.autoName=false;tripSave({name:String(e.desc).slice(0,60),autoName:false})}}}
 const billDefault=()=>'Bill · '+new Date().toLocaleDateString('en-AU',{day:'numeric',month:'short'});
+// ---- One-off bill page: just the bill, who owes what, and two actions ----
+var BREN=false;
+function billView(){const me=S.me[S.tid],who=id=>id===me?'You':mname(id),exps=[...S.exp].sort((a,b)=>num(a.createdAt)-num(b.createdAt)),e=exps[0];
+  const gear=`<div class="bmenu"><details class="exmenu"><summary class="btn small chipb" aria-label="More options">More</summary><div class="exm"><button type="button" data-act="xlsx">Excel file <small>with the working</small></button><button type="button" data-act="csv">CSV file</button><button type="button" data-act="tab" data-tab="trip">Settings <small>people, payment details</small></button><button type="button" data-act="billtrip">Add more expenses <small>turns this into a group</small></button></div></details></div>`;
+  const title=BREN?`<form id="bren-form" class="brenf"><input id="bren-name" value="${esc(S.trip.name)}" maxlength="60" aria-label="Bill name"><button class="btn small primary">Save</button></form>`:`<h2 class="bname">${esc(S.trip.name)}<button type="button" class="bren" data-act="bren" aria-label="Rename bill"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></h2>`;
+  if(!e)return `<section class="band billv"><div class="bcard">${title}<p class="muted">No bill added yet.</p><button type="button" class="btn primary" data-act="billadd">Add the bill</button></div>${gear}</section>`;
+  const tot=exps.reduce((s,x)=>s+eCents(x),0),{net}=calc(),plan=settle(net),payers=[...new Set(exps.map(x=>payLabel(x,me)))].join(', ');
+  const rcpt=e.receipt?`<button type="button" class="brc" data-act="receipt" data-id="${esc(e.id)}" aria-label="View receipt"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Receipt</span></button>`:'';
+  const line=(f,t)=>f===me?`<b>You</b> owe <b>${esc(mname(t))}</b>`:t===me?`<b>${esc(mname(f))}</b> owes <b>you</b>`:`<b>${esc(mname(f))}</b> owes <b>${esc(mname(t))}</b>`;
+  const owes=plan.map(p=>`<div class="bow"><button type="button" class="bwho" data-act="who" data-id="${esc(p.from)}" aria-label="See what ${esc(mname(p.from))} had">${av(p.from)}<span><span class="bl">${line(p.from,p.to)}</span><small>Tap to see what they had</small></span><b class="bamt">${fc(p.c)}</b></button><button type="button" class="btn small bpaid" data-act="paid" data-from="${esc(p.from)}" data-to="${esc(p.to)}" data-c="${p.c}">Paid</button></div>`).join('');
+  const paid=[...S.pay].sort((a,b)=>num(a.createdAt)-num(b.createdAt)).map(p=>`<div class="bow done">${av(p.from)}<span>${p.from===me?'<b>You</b> paid':`<b>${esc(mname(p.from))}</b> paid`} <b>${p.to===me?'you':esc(mname(p.to))}</b></span><b class="bamt">${fc(num(p.cents))}</b><span class="bok" aria-label="Paid">✓</span></div>`).join('');
+  return `<section class="band billv">
+  <div class="bcard">${title}<p class="bmeta">${esc(fmtDate(e.date))} · ${esc(payers)} paid</p><div class="btot"><b>${fc(tot)}</b>${rcpt}</div>${waitTag(e,me)}
+    <div class="bacts"><button type="button" class="btn" data-act="edit" data-id="${esc(e.id)}">Edit bill</button>${gear}</div></div>
+  <h3 class="bsec">Who owes what</h3>
+  ${plan.length||paid?`<div class="card bowes">${owes}${paid}</div>`:''}
+  ${plan.length?'':`<div class="empty sq"><span class="sqic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg></span><b>All settled</b></div>`}
+  ${plan.length?`<div class="bshare"><button type="button" class="btn primary" data-act="copysum">Copy for group chat</button>${typeof shareLink==='function'?'<button type="button" class="btn" data-act="share">Share link</button>':''}</div><p class="hint">The app doesn't move money. Pay each other back yourselves, then tap Paid.</p>`:''}
+  </section>`}
+document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='bren'){BREN=true;render();const i=document.getElementById('bren-name');if(i){i.focus();i.select()}}
+  else if(a==='billadd'){openForm();setTimeout(()=>document.querySelector('[data-act="mode"][data-mode="items"]')?.click(),30)}
+  else if(a==='billtrip'){tripSave({kind:'trip',autoName:false});if(S.trip){S.trip.kind='trip'}S.tab='exp';render();toast('Now a group. Add as many expenses as you like.')}});
+document.addEventListener('submit',ev=>{if(ev.target.id!=='bren-form')return;ev.preventDefault();ev.stopImmediatePropagation();const v=(document.getElementById('bren-name')?.value||'').trim();BREN=false;if(v&&v!==S.trip.name){tripSave({name:v.slice(0,60),autoName:false});S.trip.name=v.slice(0,60)}render()},true);
 // ---- Trip colour and cover photo ----
 const TCOL=[['#2f6fde','Blue'],['#e0673a','Orange'],['#2e9d6a','Green'],['#8a5cd1','Purple'],['#d4477a','Pink'],['#14919f','Teal'],['#c48a1c','Gold'],['#47546e','Slate']];
 const tColor=(t,id)=>{if(/^#[0-9a-f]{6}$/i.test(t?.color||''))return t.color;let h=0;for(const c of String(id||''))h=(h*31+c.charCodeAt(0))>>>0;return TCOL[h%TCOL.length][0]};
@@ -577,7 +601,7 @@ function renderTop(){const t=$('#top');
   if(S.tid&&S.trip){const me=S.me[S.tid],{net,share,spent}=calc(),n=me?net[me]||0:0;
     const lab=!me?'Trip total':n>0?"You're owed":n<0?'You owe':"You're all square";
     paintTop(t,'./');
-    const st=settledTot(me);$('#hcard').innerHTML=`<p class="bal1"><span>${lab}</span><b class="big ${me&&n>0?'pos':me&&n<0?'neg':''}">${fc(me?Math.abs(n):spent)}</b></p>${st.c&&me?`<p class="bsub">Not counting ${fc(st.c)} already settled</p>`:''}<div class="hstats"><div class="hs main"><span>Total spent</span><b>${fc(spent)}</b>${st.c?`<small>${fc(st.c)} settled</small>`:''}</div>${me?`<div class="hs"><span>Your share</span><b>${fc(share[me]||0)}</b>${st.m?`<small>${fc(st.m)} settled</small>`:''}</div>`:''}<div class="hs"><span>Expenses</span><b>${S.exp.length}</b></div></div>`;$('#hcard').hidden=false;balAnim();
+    const st=settledTot(me);$('#hcard').innerHTML=`<p class="bal1"><span>${lab}</span><b class="big ${me&&n>0?'pos':me&&n<0?'neg':''}">${fc(me?Math.abs(n):spent)}</b></p>${st.c&&me?`<p class="bsub">Not counting ${fc(st.c)} already settled</p>`:''}<div class="hstats"><div class="hs main"><span>Total spent</span><b>${fc(spent)}</b>${st.c?`<small>${fc(st.c)} settled</small>`:''}</div>${me?`<div class="hs"><span>Your share</span><b>${fc(share[me]||0)}</b>${st.m?`<small>${fc(st.m)} settled</small>`:''}</div>`:''}<div class="hs"><span>Expenses</span><b>${S.exp.length}</b></div></div>`;$('#hcard').hidden=S.trip?.kind==='bill';balAnim();
   }else{paintHome(t);$('#hcard').hidden=true}}
 
 function render(){const xqa=document.activeElement?.id==='xq'?[document.activeElement.selectionStart]:null,xsl=document.querySelector('.xchips')?.scrollLeft||0;renderTop();syncBadge();const a=$('#app'),fab=$('#fab');fab.hidden=true;
@@ -587,7 +611,8 @@ function render(){const xqa=document.activeElement?.id==='xq'?[document.activeEl
   if(!S.trip){a.innerHTML=`<section class="band"><p class="muted">${S.tripMissing?"This trip link doesn't work. Check you have the whole link.":S.stale?"Can't reach this trip yet. Check your signal.":'Loading trip…'}</p><a class="btn" href="./">All trips</a></section>`;return}
   const me=S.me[S.tid];
   if(!me||!members().some(m=>m.id===me)){a.innerHTML=`<section class="band who"><h2>Who are you?</h2><p class="muted">Pick your name so new expenses default to you. You can change it later.</p><div class="chips">${members().map(m=>`<button type="button" class="chip" data-act="iam" data-id="${esc(m.id)}">${av(m.id)}${esc(m.name)}</button>`).join('')}</div></section>`;return}
-  const tabs=[['exp','Expenses'],['settle','Settle up'],['trip','Settings']];
+  if(S.trip.kind==='bill'){$('#hcard').hidden=true;if(S.tab!=='trip'){a.innerHTML=billView();fab.hidden=true;billAuto();return}}
+  const tabs=[['exp',S.trip.kind==='bill'?'Bill':'Expenses'],['settle','Settle up'],['trip','Settings']].filter(t=>!(S.trip.kind==='bill'&&t[0]==='settle'));
   a.innerHTML=`<nav class="tabs">${tabs.map(([k,l])=>`<button type="button" data-act="tab" data-tab="${k}" aria-current="${S.tab===k||(WIDE.matches&&S.tab==='settle'&&k==='exp')}">${TABIC[k]||''}<span>${l}</span></button>`).join('')}</nav>`+
     (S.tab!=='trip'?doneBar():'')+(S.tab!=='trip'&&WIDE.matches?`<div class="dcols"><div class="dleft">${settleView()}</div><div class="dright">${expView()}</div></div>`:S.tab==='exp'?expView():S.tab==='settle'?settleView():tripView());
   fab.hidden=S.tab==='trip'||!!S.trip.done;collapseTrip();xqKeep(xqa);xslKeep(xsl);billAuto()}
@@ -731,7 +756,7 @@ function renderForm(){const foreign=F.cur!==home(),modes=[['equal','Equal'],['it
     <label class="crtog"><input type="checkbox" id="f-credit"${F.credit?' checked':''}><span><b>Refund or credit</b><small>${F.credit?'Type the amount without a minus sign. The app makes it a credit for you.':'Money coming back, like a refunded deposit. It lowers what everyone owes. No minus sign needed.'}</small></span></label>
     ${foreign?`<label>Exchange rate <small>1 ${esc(F.cur)} = how many ${esc(home())}?</small><input id="f-rate" inputmode="decimal" value="${esc(F.rate)}" placeholder="e.g. 0.21"></label>`:''}
     ${foreign?'<p class="hint fxh" id="f-fx"></p>':''}<p class="hint" id="f-conv"></p>
-    <label>What for?<input id="f-desc" maxlength="80" value="${esc(F.desc)}" placeholder="Dinner, fuel, Airbnb, groceries…"></label>
+    <label>What for?<input id="f-desc" maxlength="80" value="${esc(F.desc)}" placeholder="${S.trip?.kind==='bill'?'Where was it? e.g. Three Blue Ducks':'Dinner, fuel, Airbnb, groceries…'}"></label>
     ${catPick()}
     <div class="two"><label>${F.credit?'Received by':'Paid by'}<select id="f-paid">${members().map(m=>`<option value="${esc(m.id)}"${!F.multi&&m.id===F.paidBy?' selected':''}>${esc(m.name)}</option>`).join('')}<option value="__multi"${F.multi?' selected':''}>Several people…</option></select></label>
       <label>Date<input id="f-date" type="date" value="${esc(F.date)}"></label></div>
