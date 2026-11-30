@@ -962,13 +962,13 @@ function imRender(){if(!IM)return;const p=$('#panel');if(!p)return;const ms=memb
   if(fx&&!IM.rate){const c=IM.cur;fxRate(c,today()).then(r=>{if(r&&IM&&IM.cur===c&&!IM.rate){IM.rate=String(r.rate);imRender()}})}
   const head=`<div class="ph"><h2>Import expenses</h2><button type="button" class="x" data-act="close" aria-label="Close">×</button></div>`;
   const pick=`<div class="imdrop"><p>Add a <b>screenshot or photo</b> of a transaction list, or a <b>CSV or Excel file</b> exported from your bank. You choose which ones to add before anything is saved.</p>
-    <label class="btn primary file">Photo or screenshot<input type="file" class="imfile" accept="image/*" multiple></label>
-    <label class="btn file">CSV or Excel file<input type="file" class="imfile" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods,text/csv"></label>
+    <label class="btn primary file"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo or screenshot<input type="file" class="imfile" accept="image/*" multiple></label>
+    <label class="btn file"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>CSV or Excel file<input type="file" class="imfile" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods,text/csv"></label>
     <p class="hint">Several screenshots of one long list are fine. Rows that repeat across them are only added once.</p></div>`;
   const status=IM.busy?`<p class="imbusy"><span class="spin" aria-hidden="true"></span>${esc(IM.busy)}</p>`:IM.err?`<p class="err">${esc(IM.err)}</p>`:'';
-  if(IM.step==='pick'){p.innerHTML=head+`<div class="stackf">${status}${IM.busy?'':pick}</div>`;return}
+  if(IM.step==='pick'){p.innerHTML=head+`<div class="stackf imbody">${status}${IM.busy?'':pick}</div>`;return}
   const n=IM.rows.filter(r=>r.on).length,ins=IM.rows.filter(r=>r.dir==='in').length,dups=IM.rows.filter(r=>r.dup).length;
-  p.innerHTML=head+`<div class="stackf">
+  p.innerHTML=head+`<div class="stackf imbody">
     <div class="imtop"><span>${IM.rows.length} found${ins?` · ${ins} money in`:''}${dups?` · ${dups} already added?`:''}</span><span><button type="button" class="btn small" data-act="imx-all">All</button><button type="button" class="btn small" data-act="imx-none">None</button></span></div>
     <p class="hint" style="margin:-4px 0 0">Untick anything that isn't shared. Money in and likely duplicates start unticked.</p>
     <ul class="imlist">${IM.rows.map((r,i)=>`<li class="imrow${r.on?' on':''}"><label class="imck"><input type="checkbox" data-i="${i}" class="imon"${r.on?' checked':''} aria-label="Add ${esc(r.desc)}"></label>
