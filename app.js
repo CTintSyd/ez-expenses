@@ -503,6 +503,15 @@ function zoomify(img){const box=img.parentElement;if(!box||box.dataset.zoom)retu
   apply()}
 document.addEventListener('load',ev=>{if(ev.target?.id==='rv')zoomify(ev.target)},true);
 async function fileSave(name,blob,msg){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(msg||'Saved')}
+// ---- One-off bill: skip the trip set-up and go straight to an Items split ----
+var AUTOBILL=null;
+document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act="ntk"]');if(!b)return;const f=b.closest('form');if(!f)return;const k=b.dataset.k;f.dataset.kind=k;
+  f.querySelectorAll('[data-act="ntk"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));const kin=f.querySelector('[name=kind]');if(kin)kin.value=k;
+  const nm=f.querySelector('[name=name]');if(nm)nm.required=k!=='bill';f.querySelector('[name=members]')?.focus()});
+function billAuto(){if(!S.trip||!S.tid)return;
+  if(AUTOBILL===S.tid&&S.me[S.tid]&&members().some(m=>m.id===S.me[S.tid])&&$('#sheet').hidden){AUTOBILL=null;setTimeout(()=>{openForm();setTimeout(()=>{const b=document.querySelector('[data-act="mode"][data-mode="items"]');if(b)b.click()},30)},60)}
+  if(S.trip.kind==='bill'&&S.trip.autoName){const e=S.exp.find(x=>(x.desc||'').trim()&&x.desc!=='Expense');if(e){S.trip.autoName=false;tripSave({name:String(e.desc).slice(0,60),autoName:false})}}}
+const billDefault=()=>'Bill · '+new Date().toLocaleDateString('en-AU',{day:'numeric',month:'short'});
 // ---- Trip colour and cover photo ----
 const TCOL=[['#2f6fde','Blue'],['#e0673a','Orange'],['#2e9d6a','Green'],['#8a5cd1','Purple'],['#d4477a','Pink'],['#14919f','Teal'],['#c48a1c','Gold'],['#47546e','Slate']];
 const tColor=(t,id)=>{if(/^#[0-9a-f]{6}$/i.test(t?.color||''))return t.color;let h=0;for(const c of String(id||''))h=(h*31+c.charCodeAt(0))>>>0;return TCOL[h%TCOL.length][0]};
@@ -581,18 +590,18 @@ function render(){const xqa=document.activeElement?.id==='xq'?[document.activeEl
   const tabs=[['exp','Expenses'],['settle','Settle up'],['trip','Settings']];
   a.innerHTML=`<nav class="tabs">${tabs.map(([k,l])=>`<button type="button" data-act="tab" data-tab="${k}" aria-current="${S.tab===k||(WIDE.matches&&S.tab==='settle'&&k==='exp')}">${TABIC[k]||''}<span>${l}</span></button>`).join('')}</nav>`+
     (S.tab!=='trip'?doneBar():'')+(S.tab!=='trip'&&WIDE.matches?`<div class="dcols"><div class="dleft">${settleView()}</div><div class="dright">${expView()}</div></div>`:S.tab==='exp'?expView():S.tab==='settle'?settleView():tripView());
-  fab.hidden=S.tab==='trip'||!!S.trip.done;collapseTrip();xqKeep(xqa);xslKeep(xsl)}
+  fab.hidden=S.tab==='trip'||!!S.trip.done;collapseTrip();xqKeep(xqa);xslKeep(xsl);billAuto()}
 
 const pRow=first=>`<li><input name="members" maxlength="30" placeholder="${first?'Your name':'Name'}" autocomplete="off" aria-label="${first?'Your name':'Person'}"><button type="button" class="x" data-act="prm" aria-label="Remove">×</button></li>`;
 function addPerson(after){const ul=$('#plist');if(!ul)return;const t=document.createElement('template');t.innerHTML=pRow(false);const li=t.content.firstChild;after?after.after(li):ul.append(li);li.querySelector('input').focus()}
-function homeView(){const card=([id,t])=>`<a class="trip" href="?trip=${esc(id)}">${tileFor(id,t)}<b>${esc(t.name||'Trip')}</b><span>${esc(t.people||'')}</span>${newBadge(id)}${totHtml(id,t.home)}<span class="cur">${esc(t.home||'')}${lastHtml(id,t.created)}</span></a>`,all=Object.entries(S.recent).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),list=(l=>l&&`<div class="tgrid">${l}</div>`)(all.filter(x=>!x[1].done).map(card).join('')),pastN=all.filter(x=>x[1].done).length,past=`<div class="tgrid">${all.filter(x=>x[1].done).map(card).join('')}</div>`;
+function homeView(){const card=([id,t])=>`<a class="trip" href="?trip=${esc(id)}">${tileFor(id,t)}<b>${esc(t.name||'Trip')}${t.kind==='bill'?'<small class="billtag">One-off bill</small>':''}</b><span>${esc(t.people||'')}</span>${newBadge(id)}${totHtml(id,t.home)}<span class="cur">${esc(t.home||'')}${lastHtml(id,t.created)}</span></a>`,all=Object.entries(S.recent).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),list=(l=>l&&`<div class="tgrid">${l}</div>`)(all.filter(x=>!x[1].done).map(card).join('')),pastN=all.filter(x=>x[1].done).length,past=`<div class="tgrid">${all.filter(x=>x[1].done).map(card).join('')}</div>`;
   return `<section class="band"><h2>Your trips, groups and expenses</h2>${list||(pastN?'<p class="muted">No active trips right now.</p>':'')||'<p class="muted">Trips, groups and expenses you open on this phone show up here.</p>'}${pastN?`<details class="past"><summary>Past trips (${pastN})</summary>${past}</details>`:''}
     <form id="join" class="inline" style="margin-top:12px"><input name="code" placeholder="Paste a trip link" aria-label="Trip link" autocomplete="off"><button class="btn">Open</button></form></section>
-  <section class="band"><h2>Start a trip, group or expense</h2><form id="newtrip" class="stackf">
+  <section class="band"><h2>Start a trip, group or expense</h2><form id="newtrip" class="stackf" data-kind="trip"><div class="ntkind" role="group" aria-label="What are you splitting?"><button type="button" data-act="ntk" data-k="trip" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2A5 5 0 0 1 21 19"/></svg><span><b>Trip or group</b><small>Lots of expenses over time</small></span></button><button type="button" data-act="ntk" data-k="bill" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span><b>One-off bill</b><small>Split one receipt by item</small></span></button></div><input type="hidden" name="kind" value="trip">
     <label><span class="lt"><span class="lic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg></span>Name</span><input name="name" required maxlength="60" placeholder="Japan snow trip, share house"></label>
     <label><span class="lt"><span class="lic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/></svg></span>Home currency</span><small>Everything is settled in this</small><select name="home">${CURS.map(c=>`<option${c==='AUD'?' selected':''}>${c}</option>`).join('')}</select></label>
-    <fieldset class="ppl"><legend><span class="lic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2A5 5 0 0 1 21 19"/></svg></span>Who's coming? <small>Your name first, then everyone else.</small></legend><ul class="plist" id="plist">${[0,1,2].map(i=>pRow(i===0)).join('')}</ul><button type="button" class="btn small" data-act="padd">+ Add person</button></fieldset>
-    <button class="btn primary">Create trip, group or expense</button></form></section>`}
+    <fieldset class="ppl"><legend><span class="lic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2A5 5 0 0 1 21 19"/></svg></span><span class="k-trip">Who's coming?</span><span class="k-bill">Who's splitting the bill?</span> <small>Your name first, then everyone else.</small></legend><ul class="plist" id="plist">${[0,1,2].map(i=>pRow(i===0)).join('')}</ul><button type="button" class="btn small" data-act="padd">+ Add person</button></fieldset>
+    <button class="btn primary"><span class="k-trip">Create trip or group</span><span class="k-bill">Split a bill</span></button></form></section>`}
 
 function splitLabel(e){const w=weights(e),n=Object.keys(w).length,m=e.split?.mode;
   if(m==='items'){const k=(e.split.items||[]).length;return `${k} item${k===1?'':'s'}`}
@@ -942,13 +951,13 @@ document.addEventListener('change',ev=>{const t=ev.target;if(!F)return;
 document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,fd=new FormData(f);
   if(f.id==='ef')return saveExpense();
   if(f.id==='join'){const v=String(fd.get('code')||'').trim(),m=/trip=([a-z0-9]{20,})/.exec(v)||/^([a-z0-9]{20,})$/.exec(v);if(!m)return toast("That doesn't look like a trip link");location.search='?trip='+m[1];return}
-  if(f.id==='newtrip'){const name=String(fd.get('name')||'').trim(),seen=new Set();
+  if(f.id==='newtrip'){const bill=fd.get('kind')==='bill',name=String(fd.get('name')||'').trim()||(bill?billDefault():''),seen=new Set();
     const ms=fd.getAll('members').join('\n').split(/[\n,]+/).map(s=>s.trim().slice(0,30)).filter(s=>s&&!seen.has(s.toLowerCase())&&seen.add(s.toLowerCase())).slice(0,30).map(n=>({id:rid(8),name:n}));
-    if(!name||!ms.length)return toast('Add a trip name and at least one person');
+    if(!name||!ms.length)return toast(bill?'Add at least one person':'Add a trip name and at least one person');
     const tid=rid(22),hc=String(fd.get('home')||'AUD');
-    put('trips/'+tid,{name:name.slice(0,60),home:hc,members:ms,rates:{},createdAt:Date.now()});
-    S.me[tid]=ms[0].id;store.set('rts-me',S.me);S.recent[tid]={name,home:hc,people:ms.map(m=>m.name).join(', '),created:Date.now(),at:Date.now()};store.set('rts-trips',S.recent);
-    history.pushState(null,'','?trip='+tid);route();S.tab='trip';render();return}
+    put('trips/'+tid,{name:name.slice(0,60),home:hc,members:ms,rates:{},createdAt:Date.now(),...(bill?{kind:'bill',autoName:true}:{})});if(bill)AUTOBILL=tid;
+    S.me[tid]=ms[0].id;store.set('rts-me',S.me);S.recent[tid]={name,home:hc,people:ms.map(m=>m.name).join(', '),created:Date.now(),at:Date.now(),kind:bill?'bill':''};store.set('rts-trips',S.recent);
+    history.pushState(null,'','?trip='+tid);route();S.tab=bill?'exp':'trip';render();return}
   if(f.id==='addmem'){const n=String(fd.get('n')||'').trim().slice(0,30);if(!n)return;if(members().some(m=>m.name.toLowerCase()===n.toLowerCase()))return toast('Already on the trip');tripSave({members:[...members(),{id:rid(8),name:n}]});logAct(`added ${n} to the trip`);toast(n+' added')}
   if(f.id==='addrate'){const c=String(fd.get('c')||''),r=num(fd.get('r'));if(!c||!(r>0))return toast('Enter a rate above 0');tripSave({rates:{...(S.trip.rates||{}),[c]:r}});toast(c+' added')}
 });
@@ -961,7 +970,7 @@ function listen(key,ref,cb){unsubs.push(onSnapshot(ref,{includeMetadataChanges:t
 function openTrip(tid){if(S.tid===tid)return;closeTrip();closeSheet();S.tid=tid;seenOpen(tid);S.tripMissing=false;S.stale=false;S.tab='exp';S.log=[];render();setTimeout(()=>subLog(tid),0);
   const t0=setTimeout(()=>{if(!S.trip){S.stale=true;render()}},10000);
   listen('trip',doc(S.fs,'trips/'+tid),s=>{if(!s.exists()){if(!s.metadata.fromCache){clearTimeout(t0);S.tripMissing=true}S.trip=null}
-    else{clearTimeout(t0);S.stale=false;S.tripRaw=s.data();S.trip=S.tripRaw;S.recent[tid]={name:S.trip.name,home:S.trip.home,people:members().map(m=>m.name).join(', '),color:S.trip.color||'',thumb:S.trip.thumb||'',scene:S.trip.scene||'',done:!!S.trip.done,created:S.trip.createdAt||0,at:Date.now()};store.set('rts-trips',S.recent)}
+    else{clearTimeout(t0);S.stale=false;S.tripRaw=s.data();S.trip=S.tripRaw;S.recent[tid]={name:S.trip.name,home:S.trip.home,people:members().map(m=>m.name).join(', '),color:S.trip.color||'',thumb:S.trip.thumb||'',scene:S.trip.scene||'',done:!!S.trip.done,kind:S.trip.kind||'',created:S.trip.createdAt||0,at:Date.now()};store.set('rts-trips',S.recent)}
     render();if(F)hints()});
   listen('exp',collection(S.fs,`trips/${tid}/expenses`),s=>{S.exp=s.docs.map(d=>({...d.data(),id:d.id}));render()});
   listen('pay',collection(S.fs,`trips/${tid}/payments`),s=>{S.pay=s.docs.map(d=>({...d.data(),id:d.id}));render()})}
